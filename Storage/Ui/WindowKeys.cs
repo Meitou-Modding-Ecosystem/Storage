@@ -8,7 +8,7 @@ namespace Storage.Ui;
 /// </summary>
 public sealed record WindowKeys(string Window, string Title, string Head, string Text, string Hint, string Bad, string Button, string Tab,
     string TabOn, string Row, string RowOn, string Field, string Card, string CardOn, string Cell, string CellOn, string Wire, string Popup,
-    string Action)
+    string PickUpLine, string Action)
 {
     /// <summary>
     /// Registers the styles and the action <paramref name="dispatch"/>.
@@ -33,6 +33,7 @@ public sealed record WindowKeys(string Window, string Title, string Head, string
         r.RegisterStyle("cell-on", Fill(new Vector4(0.2f, 0.3f, 0.2f, 1), new Vector4(0.24f, 0.36f, 0.24f, 1))),
         r.RegisterStyle("wire", new UiStyle { Background = new Vector4(0.9f, 0.75f, 0.35f, 0.9f) }),
         r.RegisterStyle("popup", new UiStyle { Background = new Vector4(0.13f, 0.12f, 0.1f, 0.99f) }),
+        r.RegisterStyle("pickup-line", new UiStyle { Background = new Vector4(0.85f, 0.18f, 0.15f, 1) }),
         r.RegisterAction("act", dispatch));
 
     /// <summary>

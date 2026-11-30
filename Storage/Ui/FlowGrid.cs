@@ -26,6 +26,11 @@ public sealed class FlowGrid(ManageWindow window)
     const float BoxHeight = 16;
 
     /// <summary>
+    /// The height of the red Pick up underline along a card's bottom, pixels.
+    /// </summary>
+    const float UnderlineHeight = 3;
+
+    /// <summary>
     /// The scroll views' ids.
     /// </summary>
     const string CanvasId = "storage-grid-canvas", TrayId = "storage-grid-tray";
@@ -319,6 +324,10 @@ public sealed class FlowGrid(ManageWindow window)
 
         if (!node.Takes.Equals(ItemSet.Nothing))
             card.Children.Add(NetworkTab.PickUpBox(kit, view, node, width - PortWidth, height - BoxHeight, PortWidth, BoxHeight, ""));
+
+        // A red line along the bottom while haulers pick up loose items for it, so the grid shows which cards gather at a glance.
+        if (NetworkTab.PickUpUnderline(view.Network, node))
+            card.Children.Add(kit.Box(0, height - UnderlineHeight, width, UnderlineHeight, kit.Keys.PickUpLine));
 
         return card;
     }

@@ -186,4 +186,22 @@ public sealed class InterfaceTests
     /// </summary>
     static bool Touch(WireSegment a, WireSegment b) =>
         a.Left <= b.Left + b.Width + 0.01f && b.Left <= a.Left + a.Width + 0.01f && a.Top <= b.Top + b.Height + 0.01f && b.Top <= a.Top + a.Height + 0.01f;
+
+    [Fact]
+    public void A_card_is_underlined_while_its_Pick_up_box_is_ticked()
+    {
+        var network = new HaulingNetwork(Fixtures.House);
+        var barn = Fixtures.Node("barn", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var well = Fixtures.Node("well", NodeKind.Machine, ItemSet.Everything, ItemSet.Nothing, 0);
+
+        Assert.True(NetworkTab.PickUpUnderline(network, Fixtures.Storehouse()));
+        Assert.False(NetworkTab.PickUpUnderline(network, barn));
+
+        network.SetPickUp("barn", true);
+        network.SetPickUp("well", true);
+        network.SetPickUp(Fixtures.House, false);
+        Assert.True(NetworkTab.PickUpUnderline(network, barn));
+        Assert.False(NetworkTab.PickUpUnderline(network, well));
+        Assert.False(NetworkTab.PickUpUnderline(network, Fixtures.Storehouse()));
+    }
 }
