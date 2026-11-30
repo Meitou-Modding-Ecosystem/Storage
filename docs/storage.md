@@ -1,6 +1,6 @@
 # Storage
 
-The Storage mod adds the **Storehouse**: an Edo-period granary (`Storage/Structures/storehouse.glb`, 6.5 m, no interior) with a large general
+The Storage mod adds the **Storehouse**: an Edo-period A-frame granary roofed in riveted metal plates (`Storage/Structures/storehouse.glb`, 5.2 m tall and about 7.5 m long, no interior) with a large general
 inventory, storage filters, a hauler job for up to three people and a hauling network over every storage and machine within 1500 m.
 
 ## Storehouse

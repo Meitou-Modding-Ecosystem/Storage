@@ -43,7 +43,7 @@ public static class StorehouseRecords
     /// <summary>
     /// The build menu text.
     /// </summary>
-    public const string Description = "An Edo-period granary: large general storage. Build it outdoors. Its haulers (up to three) gather the items its"
+    public const string Description = "An Edo-period granary roofed in salvaged metal: large general storage. Build it outdoors. Its haulers (up to three) gather the items its"
         + " filters allow from within 1500 m and run the hauling network you lay out in its Manage storehouse window (bottom-left panel button).";
 
     /// <summary>
