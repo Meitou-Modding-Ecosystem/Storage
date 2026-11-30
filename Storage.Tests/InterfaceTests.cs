@@ -149,6 +149,16 @@ public sealed class InterfaceTests
     }
 
     [Fact]
+    public void The_grid_grows_a_row_whenever_a_card_reaches_its_bottom()
+    {
+        Assert.Equal(HaulingNetwork.GridRows, GridLayout.Rows([]));
+        Assert.Equal(HaulingNetwork.GridRows, GridLayout.Rows([new GridCard("a", 0, 0, 3)]));
+        Assert.Equal(13, GridLayout.Rows([new GridCard("a", 0, 0, 11)]));
+        Assert.Equal(21, GridLayout.Rows([new GridCard("a", 0, 0, 2), new GridCard("b", 1, 4, 19)]));
+        Assert.Equal(HaulingNetwork.MaxRows, GridLayout.Rows([new GridCard("a", 0, 0, HaulingNetwork.MaxRows - 1)]));
+    }
+
+    [Fact]
     public void A_storehouse_must_stand_outside()
     {
         var storehouse = new BuildingBuildData { Id = Ids.Storehouse, Name = "Storehouse" };

@@ -61,7 +61,7 @@ some item is in both: general storage → iron plate storage is offered, iron pl
 
 ### Flow grid
 
-The network as cards on a 10 × 12 grid, with a wire per link in any direction (out of the source's right side, into the target's left), its
+The network as cards on a grid 10 columns wide and at least 12 rows tall, growing a row whenever a card reaches the bottom row (always one empty row under the lowest card, up to 100 rows; the grid scrolls), with a wire per link in any direction (out of the source's right side, into the target's left), its
 order at the start. Drag a card to move it (onto another card: they swap), drag from a card's ▸ port onto another card to link them, and drag
 a node from the tray onto a cell to add it. Each wire starts at the card it leaves, labelled with that card's step in the grid order (2), with
 its place among the card's links after a dot when the card sends down several (2.1, 2.2), and ends at the target's closest card. Clicking a

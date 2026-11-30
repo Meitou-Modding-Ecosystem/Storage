@@ -61,9 +61,15 @@ public sealed class NodeSettings
 public sealed class HaulingNetwork(string storehouse)
 {
     /// <summary>
-    /// The most grid columns and rows.
+    /// The grid's columns, and the rows it shows at least: it grows a row at a time as cards reach its bottom row (always one empty row under the
+    /// lowest card, <see cref="Ui.GridLayout.Rows"/>), up to <see cref="MaxRows"/>.
     /// </summary>
     public const int GridColumns = 10, GridRows = 12;
+
+    /// <summary>
+    /// The most rows the grid grows to.
+    /// </summary>
+    public const int MaxRows = 100;
 
     /// <summary>
     /// The most links one network holds.
@@ -193,10 +199,10 @@ public sealed class HaulingNetwork(string storehouse)
     /// </summary>
     public int Position(string site, int card)
     {
-        if (!_nodes.TryGetValue(site, out var node)) return GridColumns * GridRows;
+        if (!_nodes.TryGetValue(site, out var node)) return GridColumns * MaxRows;
 
         var (column, row) = card > 0 && card <= node.Copies.Count ? node.Copies[card - 1] : (node.Column, node.Row);
-        return column < 0 || row < 0 ? GridColumns * GridRows : row * GridColumns + column;
+        return column < 0 || row < 0 ? GridColumns * MaxRows : row * GridColumns + column;
     }
 
     /// <summary>
@@ -270,7 +276,7 @@ public sealed class HaulingNetwork(string storehouse)
     /// <summary>
     /// A cell kept on the grid.
     /// </summary>
-    static (int Column, int Row) Clamp(int column, int row) => (Math.Clamp(column, 0, GridColumns - 1), Math.Clamp(row, 0, GridRows - 1));
+    static (int Column, int Row) Clamp(int column, int row) => (Math.Clamp(column, 0, GridColumns - 1), Math.Clamp(row, 0, MaxRows - 1));
 
     /// <summary>
     /// Forgets nodes gone from the world (dismantled, destroyed): their settings and their links.

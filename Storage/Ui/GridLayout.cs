@@ -101,11 +101,18 @@ public static class GridLayout
     }
 
     /// <summary>
-    /// The cells not taken, by rows.
+    /// The rows the grid shows for <paramref name="cards"/>: at least <see cref="HaulingNetwork.GridRows"/>, and always one empty row under the
+    /// lowest card, so a card dropped on the bottom row grows the grid by a row; at most <see cref="HaulingNetwork.MaxRows"/>.
+    /// </summary>
+    public static int Rows(IEnumerable<GridCard> cards) =>
+        Math.Clamp(cards.Select(c => c.Row + 2).DefaultIfEmpty(0).Max(), HaulingNetwork.GridRows, HaulingNetwork.MaxRows);
+
+    /// <summary>
+    /// The cells not taken, by rows, down to <see cref="HaulingNetwork.MaxRows"/>.
     /// </summary>
     static IEnumerable<(int, int)> FreeCells(HashSet<(int, int)> taken)
     {
-        for (int row = 0; row < HaulingNetwork.GridRows; row++)
+        for (int row = 0; row < HaulingNetwork.MaxRows; row++)
             for (int column = 0; column < HaulingNetwork.GridColumns; column++)
                 if (!taken.Contains((column, row))) yield return (column, row);
     }
