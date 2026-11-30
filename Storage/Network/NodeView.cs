@@ -71,6 +71,12 @@ public sealed class NodeView
     public ItemSet Takes { get; init; } = ItemSet.Nothing;
 
     /// <summary>
+    /// Whether the player set its Put priority to Forbidden (the building panel's, or the storehouse's own in its Storage filters tab): haulers put
+    /// nothing into it, through links, gathering or putting leftovers away, as the game's own searches pass it over.
+    /// </summary>
+    public bool PutForbidden { get; init; }
+
+    /// <summary>
     /// What it holds now and could send, in its own order.
     /// </summary>
     public IReadOnlyList<Stock> Holds { get; init; } = [];
@@ -86,7 +92,7 @@ public sealed class NodeView
     public int Count(string record) => Holds.Where(s => s.Record == record).Sum(s => s.Count);
 
     /// <summary>
-    /// How many units of the record it takes now: none past <see cref="Takes"/>, else its <see cref="Room"/>.
+    /// How many units of the record it takes now: none past <see cref="Takes"/> or while <see cref="PutForbidden"/>, else its <see cref="Room"/>.
     /// </summary>
-    public int RoomFor(string record, FcsRecordType type) => Takes.Contains(record, type) ? Math.Max(0, Room(record, type)) : 0;
+    public int RoomFor(string record, FcsRecordType type) => !PutForbidden && Takes.Contains(record, type) ? Math.Max(0, Room(record, type)) : 0;
 }

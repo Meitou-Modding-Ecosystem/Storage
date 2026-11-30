@@ -25,9 +25,10 @@ public static class StorehouseRecords
     public const int GridWidth = 16, GridHeight = 12;
 
     /// <summary>
-    /// How many times a stack in the storehouse is larger than in a character's inventory (<c>stackable bonus mult</c>).
+    /// How many times a stack in the storehouse is larger than in a character's inventory (<c>stackable bonus mult</c>): ten, so an item that does
+    /// not stack elsewhere stacks to 10 and a stack of 20 holds 200.
     /// </summary>
-    public const float StackMult = 4;
+    public const float StackMult = 10;
 
     /// <summary>
     /// The Building Materials the storehouse costs.

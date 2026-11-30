@@ -224,6 +224,24 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void A_storehouse_whose_put_priority_is_forbidden_gets_nothing()
+    {
+        var network = new HaulingNetwork(House);
+        Link(network, "crate", House);
+        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 5));
+        var open = Storehouse();
+        var closed = new NodeView
+        {
+            Site = House, Name = House, Record = "building", Kind = NodeKind.Storehouse, Gives = ItemSet.Everything, Takes = ItemSet.Everything,
+            Room = (_, _) => 100, PutForbidden = true,
+        };
+
+        Assert.NotNull(HaulPlanner.Plan(Input(network, null, [Ground(1, "plate", Vector3.Zero)], open, crate), Vector3.Zero, 20));
+        Assert.Null(HaulPlanner.Plan(Input(network, null, [Ground(1, "plate", Vector3.Zero)], closed, crate), Vector3.Zero, 20));
+        Assert.Equal(GridProblem.None, GridProblems.Of(network, new[] { closed, crate }.ToDictionary(n => n.Site), House));
+    }
+
+    [Fact]
     public void A_ticked_storage_gets_the_loose_items_it_takes()
     {
         var network = new HaulingNetwork(House);
