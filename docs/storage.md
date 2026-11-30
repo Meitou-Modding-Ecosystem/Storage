@@ -68,7 +68,7 @@ The network as cards on a grid 10 columns wide and at least 12 rows tall, growin
 order at the start. Drag a card to move it (onto another card: they swap), drag from a card's ▸ port onto another card to link them, and drag
 a node from the tray onto a cell to add it. Each wire starts at the card it leaves, labelled with that card's step in the grid order (2), with
 its place among the card's links after a dot when the card sends down several (2.1, 2.2), and ends at the target's closest card. Clicking a
-card shows what it holds, its step and the links it sends, Pick up, Add a copy and Take out of the network; with no card picked the box lists
+card shows what it holds, its step ("Step 17 of 23"), the links it sends each with its wire's number ("17.1 → Soap Shelf"), Pick up, Add a copy and Take out of the network; with no card picked the box lists
 the haulers and what each is doing. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
 Assign selected.
 

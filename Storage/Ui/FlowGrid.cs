@@ -17,7 +17,7 @@ public sealed class FlowGrid(ManageWindow window)
     /// <summary>
     /// A cell's size, a card's inset in its cell, a wire's thickness, the port's width and the tray's width, pixels.
     /// </summary>
-    const float CellWidth = 84, CellHeight = 52, Inset = 5, Thickness = 2, PortWidth = 14, TrayWidth = 210;
+    const float CellWidth = 104, CellHeight = 52, Inset = 5, InsetX = 15, Thickness = 2, PortWidth = 14, TrayWidth = 240;
 
 
     /// <summary>
@@ -234,17 +234,17 @@ public sealed class FlowGrid(ManageWindow window)
     /// </summary>
     static float Links(UiNode box, Kit kit, StorehouseView view, string site, int card, float y)
     {
-        int step = GridLayout.Step(view.Network, site, card);
-        string where = card > 0 ? $"Copy {card}" : "This card";
-        box.Children.Add(kit.Label(step > 0 ? $"{where}: step {step} of the grid's order" : $"{where} sends nothing yet.", 6, y, TrayWidth - 12, 20,
-            kit.Keys.Hint));
+        var steps = GridLayout.Steps(view.Network);
+        int step = steps.GetValueOrDefault((site, card));
+        box.Children.Add(kit.Label(GridLayout.StepLine(card, step, steps.Count), 6, y, TrayWidth - 12, 20, kit.Keys.Hint));
         y += 22;
+        var links = view.Network.Links.Where(l => l.From == site && view.Network.CardOf(l) == card).ToList();
         int index = 0;
-        string c = Card(card);
-        foreach (var link in view.Network.Links.Where(l => l.From == site && view.Network.CardOf(l) == card).Take(3))
+        foreach (var link in links.Take(3))
         {
             index++;
-            box.Children.Add(kit.Label($"→ {view.Node(link.To)?.Name ?? "(gone)"}", 6, y, TrayWidth - 76, 22));
+            string label = GridLayout.LinkRow(step, index, links.Count, view.Node(link.To)?.Name ?? "(gone)");
+            box.Children.Add(kit.Label(label, 6, y, TrayWidth - 76, 22));
             box.Children.Add(kit.Button("↑", Kit.Args("n-move", link.From, link.To, "-1", Card(link.Card)), TrayWidth - 66, y + 1, 28, 20, index > 1));
             box.Children.Add(kit.Button("×", Kit.Args("n-unlink", link.From, link.To, Card(link.Card)), TrayWidth - 34, y + 1, 28, 20));
             y += 24;
@@ -314,15 +314,15 @@ public sealed class FlowGrid(ManageWindow window)
             var (from, to) = (fromCard.Cell, toCard.Cell);
             int index = order[(link.From, card)] = order.GetValueOrDefault((link.From, card)) + 1;
             string style = link.From == _picked || link.To == _picked ? kit.Keys.CardOn : kit.Keys.Wire;
-            foreach (var s in GridLayout.Route(from, to, CellWidth, CellHeight, Inset, Thickness))
+            foreach (var s in GridLayout.Route(from, to, CellWidth, CellHeight, InsetX, Inset, Thickness))
                 canvas.Children.Add(kit.Box(s.Left, s.Top, s.Width, s.Height, style));
 
-            float endX = to.Column * CellWidth + Inset - 9, endY = to.Row * CellHeight + CellHeight / 2 - 9;
+            float endX = to.Column * CellWidth + InsetX - 9, endY = to.Row * CellHeight + CellHeight / 2 - 9;
             canvas.Children.Add(kit.Label("▸", endX, endY, 10, 18, kit.Keys.Head));
             string label = GridLayout.WireLabel(steps.GetValueOrDefault((link.From, card)), index, counts[(link.From, card)]);
-            float startX = from.Column * CellWidth + CellWidth - Inset + 1;
+            float startX = from.Column * CellWidth + CellWidth - InsetX + 1;
             float startY = from.Row * CellHeight + Inset + (index - 1) % 3 * 13;
-            canvas.Children.Add(kit.Label(label, startX, startY, 24, 14, kit.Keys.Hint));
+            canvas.Children.Add(kit.Label(label, startX, startY, InsetX * 2 - 2, 14, kit.Keys.Hint));
         }
     }
 
@@ -335,9 +335,9 @@ public sealed class FlowGrid(ManageWindow window)
         string id = $"storage-grid-card-{_cardAt.Count}";
         _cardAt[id] = at;
         bool lit = node.Site == _picked || _drag.Kind == DragKind.Link && _over == id;
-        float width = CellWidth - Inset * 2, height = CellHeight - Inset * 2;
+        float width = CellWidth - InsetX * 2, height = CellHeight - Inset * 2;
         string argument = Kit.Args("g-card", node.Site, Card(at.Card));
-        var card = Draggable(kit, id, "", argument, at.Column * CellWidth + Inset, at.Row * CellHeight + Inset, width, height,
+        var card = Draggable(kit, id, "", argument, at.Column * CellWidth + InsetX, at.Row * CellHeight + Inset, width, height,
             lit ? kit.Keys.CardOn : Highlight(kit, view, node.Site));
         card.Children.Add(kit.Label(node.Name, 3, 1, width - PortWidth - 4, 20));
         card.Children.Add(kit.Label(GridLayout.CardLine(at.Card, Kind(node)), 3, 20, width - PortWidth - 4, 18, kit.Keys.Hint));
