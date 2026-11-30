@@ -176,6 +176,23 @@ public static class Carrying
         Holders(carrier, record).FirstOrDefault() is { Item: not null } held && held.Owner.RemoveOne(held.Item);
 
     /// <summary>
+    /// Drops every carried unit of a record on the ground at <paramref name="position"/>, stack by stack as they are; returns the units dropped.
+    /// </summary>
+    public static int Ditch(World world, Inventory carrier, string record, System.Numerics.Vector3 position)
+    {
+        int dropped = 0;
+        foreach (var (owner, item) in Holders(carrier, record).ToList())
+        {
+            if (!owner.Remove(item)) continue;
+
+            world.GroundItems.Drop(item, position, 0);
+            dropped += item.Quantity;
+        }
+
+        return dropped;
+    }
+
+    /// <summary>
     /// The carried stacks of a record with the inventory holding each: the main grid's, then the worn backpack's.
     /// </summary>
     static IEnumerable<(Inventory Owner, ItemInstance Item)> Holders(Inventory carrier, string record)

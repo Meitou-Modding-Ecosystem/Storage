@@ -1,6 +1,10 @@
+using System.Numerics;
+using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation.Production;
 using Storage.Hauling;
+using Storage.Network;
+using static Storage.Tests.Fixtures;
 
 namespace Storage.Tests;
 
@@ -24,5 +28,65 @@ public sealed class HaulerJobTests
         var found = HaulerJobs.HaulingToStorehouses(jobs, site => site.StartsWith("house", StringComparison.Ordinal)).ToList();
 
         Assert.Equal([(4, "house2"), (0, "house")], found);
+    }
+}
+
+/// <summary>
+/// Leftovers a hauler still carries for its job (docs/storage.md "Haulers"): the storehouse, then the nearest network node, then the ground.
+/// </summary>
+public sealed class LeftoverTests
+{
+    static readonly (string, FcsRecordType, int)[] Water = [("water", FcsRecordType.Item, 30)];
+
+    [Fact]
+    public void Leftovers_go_to_the_storehouse_while_it_has_room()
+    {
+        var network = new HaulingNetwork(House);
+        var trip = Haulers.PutAway(Input(network, null, null, Storehouse(10)), Vector3.Zero, Water)!;
+
+        Assert.Equal([new Drop(House, 10)], trip.Drops);
+    }
+
+    [Fact]
+    public void Leftovers_the_storehouse_refuses_go_to_the_nearest_network_node_that_takes_them()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("tank", true);
+        network.SetActive("tower", true);
+        var tank = Node("tank", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+        var tower = Node("tower", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+        var outside = Node("ot", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+
+        var trip = Haulers.PutAway(Input(network, null, null, Storehouse(0), tank, tower, outside), Vector3.Zero, Water)!;
+
+        Assert.Equal([new Drop("tank", 30)], trip.Drops);
+    }
+
+    [Fact]
+    public void Leftovers_nothing_takes_are_ditched_at_the_storehouse()
+    {
+        var network = new HaulingNetwork(House);
+        var trip = Haulers.PutAway(Input(network, null, null, Storehouse(0)), Vector3.Zero, Water)!;
+
+        Assert.Equal([new Drop(Haulers.Ground, 30)], trip.Drops);
+    }
+}
+
+/// <summary>
+/// What the haulers carry for their job survives a save (docs/storage.md "Save").
+/// </summary>
+public sealed class CarriedSaveTests
+{
+    [Fact]
+    public void The_save_round_trips_what_the_haulers_carry()
+    {
+        CarriedRecord[] carried = [new(0x1A5711D500000001UL, "water", FcsRecordType.Item), new(7UL, "plate", FcsRecordType.Item)];
+        using var stream = new MemoryStream();
+        StorageSave.Write(stream, [(House, new StorehouseState(House))], carried);
+        stream.Position = 0;
+
+        Assert.Single(StorageSave.Read(stream, out var read));
+
+        Assert.Equal(carried, read);
     }
 }

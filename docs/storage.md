@@ -82,7 +82,8 @@ each link to a copy of one wheatstraw storage beside them. A link from a copy le
 
 The Storehouse hauler job (task type 5100) is offered at the storehouse; at most three people hold it per storehouse (the fourth is refused
 with a bark). Shift and a right-click on the storehouse also give it, in place of the game's Hauling to job there. A hauler first puts
-away anything it still carries, then takes the best trip:
+away what it still carries for the job (what a target had no room for): into the storehouse while it takes it, else into the network's node
+nearest the hauler that takes it, else onto the ground at the storehouse, so it never stays loaded. Then it takes the best trip:
 
 1. Link trips: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
    that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
@@ -109,5 +110,6 @@ by reflection. Without them (Meitou 0.24.0) a click opens the inventory at the g
 ## Save
 
 Each storehouse's filters, its network's cursor, nodes (in or out, grid cell, copies' cells and Pick up) and links (with the card each leaves)
-are saved in the mod's save data (`StorageSave`, version 5, with the network's order; version 4 reads as whole grid in turn). Versions before 4 read with each link on its source's own card and their split and turn
+are saved in the mod's save data (`StorageSave`, version 6, with the network's order and what each hauler carries for the job, by its lasting id; version 4 reads as whole
+grid in turn). Versions before 4 read with each link on its source's own card and their split and turn
 dropped; version 2 with Pick up on the storehouse only, and version 1 with no copies.

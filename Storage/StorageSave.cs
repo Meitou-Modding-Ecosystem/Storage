@@ -1,6 +1,8 @@
 using System.Text;
 using Meitou.Simulation.Items;
+using Meitou.Data.Fcs;
 using Storage.Filters;
+using Storage.Hauling;
 using Storage.Network;
 
 namespace Storage;
@@ -11,19 +13,25 @@ namespace Storage;
 /// byte; version 4 has none: whole grid), its nodes
 /// (site, active, column, row, a count of grid copies and each one's column and row, then pick up) and its links (from, to, card). Versions 1 to
 /// 3 have no cursor or link card (the own card's) and a split byte and a turn after active, both dropped; version 2 has no pick up (the
-/// storehouse's on, the rest off), version 1 neither that nor copies.
+/// storehouse's on, the rest off), version 1 neither that nor copies. Version 6 ends with what the haulers carry for their job: a count, then
+/// each one's lasting id, record and record type.
 /// </summary>
 public static class StorageSave
 {
     /// <summary>
     /// The format version written.
     /// </summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>
     /// Writes the storehouses' settings.
     /// </summary>
-    public static void Write(Stream stream, IEnumerable<(string Site, StorehouseState State)> storehouses)
+    public static void Write(Stream stream, IEnumerable<(string Site, StorehouseState State)> storehouses) => Write(stream, storehouses, []);
+
+    /// <summary>
+    /// Writes the storehouses' settings and what the haulers carry for their job.
+    /// </summary>
+    public static void Write(Stream stream, IEnumerable<(string Site, StorehouseState State)> storehouses, IReadOnlyList<CarriedRecord> carried)
     {
         using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
         var list = storehouses.ToList();
@@ -35,13 +43,27 @@ public static class StorageSave
             WriteFilter(w, state.Filter);
             WriteNetwork(w, state.Network);
         }
+
+        w.Write(carried.Count);
+        foreach (var entry in carried)
+        {
+            w.Write(entry.Lasting);
+            w.Write(entry.Record);
+            w.Write((int)entry.Type);
+        }
     }
 
     /// <summary>
     /// Reads the storehouses' settings; none for a newer version than this one reads.
     /// </summary>
-    public static List<StorehouseState> Read(Stream stream)
+    public static List<StorehouseState> Read(Stream stream) => Read(stream, out _);
+
+    /// <summary>
+    /// Reads the storehouses' settings and what the haulers carry for their job (none before version 6); none for a newer version.
+    /// </summary>
+    public static List<StorehouseState> Read(Stream stream, out List<CarriedRecord> carried)
     {
+        carried = [];
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         var states = new List<StorehouseState>();
         int version = r.ReadInt32();
@@ -56,7 +78,20 @@ public static class StorageSave
             states.Add(state);
         }
 
+        if (version >= 6) carried = ReadCarried(r);
         return states;
+    }
+
+    /// <summary>
+    /// Reads what the haulers carry for their job.
+    /// </summary>
+    static List<CarriedRecord> ReadCarried(BinaryReader r)
+    {
+        var carried = new List<CarriedRecord>();
+        int count = r.ReadInt32();
+        for (int k = 0; k < count; k++) carried.Add(new CarriedRecord(r.ReadUInt64(), r.ReadString(), (FcsRecordType)r.ReadInt32()));
+
+        return carried;
     }
 
     /// <summary>

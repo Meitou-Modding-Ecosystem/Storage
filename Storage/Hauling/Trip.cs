@@ -72,3 +72,8 @@ public sealed record Trip(PickPlace From, string Record, FcsRecordType Type, int
 /// An item a storehouse's haulers could gather into it outside the network's links: a loose ground item or a machine's finished output.
 /// </summary>
 public sealed record GatherSource(PickPlace Place, string Record, FcsRecordType Type, int Count);
+
+/// <summary>
+/// A record a hauler carries for its job, as the save keeps it: the hauler's lasting id, the record and its type.
+/// </summary>
+public sealed record CarriedRecord(ulong Lasting, string Record, FcsRecordType Type);
