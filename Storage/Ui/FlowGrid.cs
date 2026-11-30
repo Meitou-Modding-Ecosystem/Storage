@@ -6,8 +6,8 @@ namespace Storage.Ui;
 
 /// <summary>
 /// The hauling network's flow grid (docs/storage.md "Flow grid"): the network's nodes as cards on a grid with a wire for each link, in any
-/// direction. Drag a card to move it, drag from a card's ▸ port onto another card to link them (an Split A / B card has a port per link, A, B...,
-/// each setting its own destination), and drag a node from the tray onto the grid to put it in the network; a click on a card shows it under the tray, where Add a copy puts another card of the same node on the grid (a link's
+/// direction. Drag a card to move it, drag from a card's ▸ port onto another card to link them from that card, and drag a node from the tray
+/// onto the grid to put it in the network; a click on a card shows it under the tray, where Add a copy puts another card of the same node on the grid (a link's
 /// wire joins the closest cards of its two nodes).
 /// </summary>
 public sealed class FlowGrid(ManageWindow window)
@@ -19,10 +19,6 @@ public sealed class FlowGrid(ManageWindow window)
     /// </summary>
     const float CellWidth = 84, CellHeight = 52, Inset = 5, Thickness = 2, PortWidth = 14, TrayWidth = 210;
 
-    /// <summary>
-    /// An Split A / B card's port width, pixels: room for a copy's 1A.
-    /// </summary>
-    const float SplitPortWidth = 20;
 
     /// <summary>
     /// The height of a card's Pick up loose items box, under its port, pixels.
@@ -61,10 +57,9 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// The drag under way, its node, its card (0 the node's own, 1 and up a copy) and, for an Split A / B card's port, its link slot (0: A; -1 for
-    /// any other drag).
+    /// The drag under way, its node and its card (0 the node's own, 1 and up a copy).
     /// </summary>
-    (DragKind Kind, string Site, int Card, int Slot) _drag;
+    (DragKind Kind, string Site, int Card) _drag;
 
     /// <summary>
     /// The node under the pointer during the drag (a card's or a cell's id); empty for none.
@@ -103,10 +98,30 @@ public sealed class FlowGrid(ManageWindow window)
     {
         var sites = view.Nodes.Where(n => view.Network.IsActive(n.Site)).Select(n => n.Site).ToList();
         _cards = GridLayout.Cards(view.Network, sites);
+        KeepPlaces(view);
         _cardAt.Clear();
         _cellAt.Clear();
         Tray(body, kit, view, top, height);
         Canvas(body, kit, view, TrayWidth + 10, top, width - TrayWidth - 10, height);
+    }
+
+    /// <summary>
+    /// The nodes asked to keep the cell the grid shows them in, so each is asked once.
+    /// </summary>
+    readonly HashSet<string> _kept = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Saves the cell of each card the grid placed by itself (a node added by a link or its Pick up box, never dropped on a cell): the haulers'
+    /// order reads the saved cells, so it must match what the grid shows.
+    /// </summary>
+    void KeepPlaces(StorehouseView view)
+    {
+        foreach (var card in _cards.Where(c => c.Card == 0))
+        {
+            if (view.Network.Nodes.GetValueOrDefault(card.Site) is { Column: >= 0, Row: >= 0 } || !_kept.Add($"{view.Site}|{card.Site}")) continue;
+
+            window.Send(new PlaceNodeCommand(view.Site, card.Site, card.Column, card.Row) { Tick = 0 });
+        }
     }
 
     #endregion
@@ -132,7 +147,7 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// The picked node: what it is and holds, its split, its links and the button that takes it out of the network.
+    /// The picked card: what its node is and holds, its place in the grid's order, the links it sends, and the node's buttons.
     /// </summary>
     void Details(UiNode body, Kit kit, StorehouseView view, float top, float height)
     {
@@ -154,12 +169,9 @@ public sealed class FlowGrid(ManageWindow window)
             y += 20;
         }
 
-        var split = view.Network.Nodes.GetValueOrDefault(site)?.Split ?? SplitMode.InOrder;
-        y = Links(box, kit, view, site, split == SplitMode.Alternate, y + 4);
-        string next = split == SplitMode.Alternate ? nameof(SplitMode.InOrder) : nameof(SplitMode.Alternate);
-        float half = (TrayWidth - 16) / 2;
-        box.Children.Add(kit.Button(split == SplitMode.Alternate ? "Split A / B" : "In order", Kit.Args("n-split", site, next), 6, y, half, 24));
-        box.Children.Add(NetworkTab.PickUpBox(kit, view, node, 10 + half, y, half, 24, "Pick up"));
+        int card = view.Network.CardOf(new NetworkLink(site, "", _pickedCard));
+        y = Links(box, kit, view, site, card, y + 4);
+        box.Children.Add(NetworkTab.PickUpBox(kit, view, node, 6, y, TrayWidth - 12, 24, "Pick up loose items"));
         Copies(box, kit, view, site, y + 28);
         if (node.Kind != NodeKind.Storehouse)
             box.Children.Add(kit.Button("Take out of the network", Kit.Args("n-active", site, "0"), 6, y + 56, TrayWidth - 12, 24));
@@ -185,17 +197,24 @@ public sealed class FlowGrid(ManageWindow window)
     static string Card(int card) => card.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// The picked node's links (A, B... on a Split A / B node), each with its move-earlier and remove buttons; the next free line's top.
+    /// The links the picked card sends, in its order (its step in the grid's order first), each with its move-earlier and remove buttons; the next
+    /// free line's top.
     /// </summary>
-    static float Links(UiNode box, Kit kit, StorehouseView view, string site, bool alternate, float y)
+    static float Links(UiNode box, Kit kit, StorehouseView view, string site, int card, float y)
     {
+        int step = GridLayout.Step(view.Network, site, card);
+        string where = card > 0 ? $"Copy {card}" : "This card";
+        box.Children.Add(kit.Label(step > 0 ? $"{where}: step {step} of the grid's order" : $"{where} sends nothing yet.", 6, y, TrayWidth - 12, 20,
+            kit.Keys.Hint));
+        y += 22;
         int index = 0;
-        foreach (var link in view.Network.Links.Where(l => l.From == site).Take(4))
+        string c = Card(card);
+        foreach (var link in view.Network.Links.Where(l => l.From == site && view.Network.CardOf(l) == card).Take(3))
         {
-            string order = SplitLabels.Order(index++, alternate);
-            box.Children.Add(kit.Label($"{order}. → {view.Node(link.To)?.Name ?? "(gone)"}", 6, y, TrayWidth - 76, 22));
-            box.Children.Add(kit.Button("↑", Kit.Args("n-move", link.From, link.To, "-1"), TrayWidth - 66, y + 1, 28, 20, index > 1));
-            box.Children.Add(kit.Button("×", Kit.Args("n-unlink", link.From, link.To), TrayWidth - 34, y + 1, 28, 20));
+            index++;
+            box.Children.Add(kit.Label($"→ {view.Node(link.To)?.Name ?? "(gone)"}", 6, y, TrayWidth - 76, 22));
+            box.Children.Add(kit.Button("↑", Kit.Args("n-move", link.From, link.To, "-1", Card(link.Card)), TrayWidth - 66, y + 1, 28, 20, index > 1));
+            box.Children.Add(kit.Button("×", Kit.Args("n-unlink", link.From, link.To, Card(link.Card)), TrayWidth - 34, y + 1, 28, 20));
             y += 24;
         }
 
@@ -242,39 +261,40 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// A wire for each link between the closest cards of its two nodes, the picked node's lit, with its order at its start and an arrow at its
-    /// end.
+    /// A wire for each link from the card it leaves (its step in the grid's order at its start, with the link's place after a dot when the card
+    /// sends down several) to the closest card of its target, the picked node's lit, with an arrow at its end.
     /// </summary>
     void Wires(UiNode canvas, Kit kit, StorehouseView view)
     {
         var bySite = _cards.GroupBy(c => c.Site, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
-        var order = new Dictionary<string, int>(StringComparer.Ordinal);
+        var steps = GridLayout.Steps(view.Network);
+        var counts = view.Network.ActiveLinks.GroupBy(l => (l.From, view.Network.CardOf(l))).ToDictionary(g => g.Key, g => g.Count());
+        var order = new Dictionary<(string, int), int>();
         foreach (var link in view.Network.ActiveLinks)
         {
+            int card = view.Network.CardOf(link);
             if (!bySite.TryGetValue(link.From, out var fromCards) || !bySite.TryGetValue(link.To, out var toCards)) continue;
-            if (GridLayout.Ends(fromCards, toCards) is not var (fromCard, toCard)) continue;
+            if (fromCards.FirstOrDefault(c => c.Card == card) is not { Site: not null } fromCard) continue;
+            if (GridLayout.Ends([fromCard], toCards) is not var (_, toCard)) continue;
 
             var (from, to) = (fromCard.Cell, toCard.Cell);
-            int index = order[link.From] = order.GetValueOrDefault(link.From) + 1;
-            bool alternate = view.Network.Nodes.GetValueOrDefault(link.From)?.Split == SplitMode.Alternate;
+            int index = order[(link.From, card)] = order.GetValueOrDefault((link.From, card)) + 1;
             string style = link.From == _picked || link.To == _picked ? kit.Keys.CardOn : kit.Keys.Wire;
             foreach (var s in GridLayout.Route(from, to, CellWidth, CellHeight, Inset, Thickness))
                 canvas.Children.Add(kit.Box(s.Left, s.Top, s.Width, s.Height, style));
 
             float endX = to.Column * CellWidth + Inset - 9, endY = to.Row * CellHeight + CellHeight / 2 - 9;
             canvas.Children.Add(kit.Label("▸", endX, endY, 10, 18, kit.Keys.Head));
-            // The wire's number at its start (A, B... from an Split A / B card, with the copy's number from a copy: 1A), a row each so the labels of
-            // the wires leaving one card do not overlap.
-            string label = alternate ? SplitLabels.Port(fromCard.Card, index - 1) : index.ToString(CultureInfo.InvariantCulture);
+            string label = GridLayout.WireLabel(steps.GetValueOrDefault((link.From, card)), index, counts[(link.From, card)]);
             float startX = from.Column * CellWidth + CellWidth - Inset + 1;
-            float startY = from.Row * CellHeight + Inset + (index - 1) % SplitLabels.MaxPorts * 13;
-            canvas.Children.Add(kit.Label(label, startX, startY, 18, 14, kit.Keys.Hint));
+            float startY = from.Row * CellHeight + Inset + (index - 1) % 3 * 13;
+            canvas.Children.Add(kit.Label(label, startX, startY, 24, 14, kit.Keys.Hint));
         }
     }
 
     /// <summary>
     /// A node's card (its own, or a copy: Copy 1, Copy 2...): its name and kind, lit while its node is picked or while a link drag is over it, with
-    /// its port on its right (an Split A / B node: a port per link, A, B..., 1A, 1B... on copy 1).
+    /// its ▸ port on its right.
     /// </summary>
     UiNode Card(Kit kit, StorehouseView view, NodeView node, GridCard at)
     {
@@ -285,48 +305,20 @@ public sealed class FlowGrid(ManageWindow window)
         string argument = Kit.Args("g-card", node.Site, Card(at.Card));
         var card = Draggable(kit, id, "", argument, at.Column * CellWidth + Inset, at.Row * CellHeight + Inset, width, height,
             lit ? kit.Keys.CardOn : kit.Keys.Card);
-        bool alternate = view.Network.Nodes.GetValueOrDefault(node.Site)?.Split == SplitMode.Alternate;
-        float portWidth = alternate ? SplitPortWidth : PortWidth;
-        card.Children.Add(kit.Label(node.Name, 3, 1, width - portWidth - 4, 20));
-        card.Children.Add(kit.Label(SplitLabels.CardLine(at.Card, Kind(node), alternate), 3, 20, width - portWidth - 4, 18, kit.Keys.Hint));
-        if (!node.Gives.Equals(ItemSet.Nothing)) Ports(card, kit, view, node.Site, at, alternate, width, height);
+        card.Children.Add(kit.Label(node.Name, 3, 1, width - PortWidth - 4, 20));
+        card.Children.Add(kit.Label(GridLayout.CardLine(at.Card, Kind(node)), 3, 20, width - PortWidth - 4, 18, kit.Keys.Hint));
+        if (!node.Gives.Equals(ItemSet.Nothing))
+        {
+            string port = $"storage-grid-port-{_cardAt.Count}";
+            _cardAt[port] = at;
+            string portArgument = Kit.Args("g-port", node.Site, Card(at.Card));
+            card.Children.Add(Draggable(kit, port, "▸", portArgument, width - PortWidth, 0, PortWidth, height - BoxHeight - 1, kit.Keys.Button));
+        }
 
         if (!node.Takes.Equals(ItemSet.Nothing))
             card.Children.Add(NetworkTab.PickUpBox(kit, view, node, width - PortWidth, height - BoxHeight, PortWidth, BoxHeight, ""));
 
         return card;
-    }
-
-    /// <summary>
-    /// A card's ports: one ▸ that adds a link, or on an Split A / B node one per link slot, A, B... (1A, 1B... on copy 1), stacked, each setting its
-    /// own link's destination.
-    /// </summary>
-    void Ports(UiNode card, Kit kit, StorehouseView view, string site, GridCard at, bool alternate, float width, float height)
-    {
-        float area = height - BoxHeight - 1;
-        if (!alternate)
-        {
-            AddPort(card, kit, "▸", Kit.Args("g-port", site, Card(at.Card)), at, width - PortWidth, 0, PortWidth, area);
-            return;
-        }
-
-        int ports = SplitLabels.Ports(view.Network.Links.Count(l => l.From == site));
-        float each = area / ports;
-        for (int slot = 0; slot < ports; slot++)
-        {
-            string argument = Kit.Args("g-port", site, Card(at.Card), slot.ToString(CultureInfo.InvariantCulture));
-            AddPort(card, kit, SplitLabels.Port(at.Card, slot), argument, at, width - SplitPortWidth, slot * each, SplitPortWidth, each - 1);
-        }
-    }
-
-    /// <summary>
-    /// One port: a link drag's start, and a drop target for its card.
-    /// </summary>
-    void AddPort(UiNode card, Kit kit, string text, string argument, GridCard at, float left, float top, float width, float height)
-    {
-        string port = $"storage-grid-port-{_cardAt.Count}";
-        _cardAt[port] = at;
-        card.Children.Add(Draggable(kit, port, text, argument, left, top, width, height, kit.Keys.Button));
     }
 
     /// <summary>
@@ -367,7 +359,7 @@ public sealed class FlowGrid(ManageWindow window)
         switch (action.Kind)
         {
             case UiEventKind.Press:
-                _drag = (kind, parts[1], CardOf(parts), SlotOf(parts));
+                _drag = (kind, parts[1], CardOf(parts));
                 if (kind != DragKind.Add) (_picked, _pickedCard) = (parts[1], _drag.Card);
                 break;
             case UiEventKind.Drag:
@@ -388,12 +380,6 @@ public sealed class FlowGrid(ManageWindow window)
     /// </summary>
     static int CardOf(string[] parts) =>
         parts.Length > 2 && int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int card) ? card : 0;
-
-    /// <summary>
-    /// The link slot a port's argument carries after its card (0: A); -1 for a plain port or any other argument.
-    /// </summary>
-    static int SlotOf(string[] parts) =>
-        parts.Length > 3 && int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int slot) ? slot : -1;
 
     /// <summary>
     /// Adds a copy of a node's card in the free cell nearest its own card, and picks the copy.
@@ -431,11 +417,11 @@ public sealed class FlowGrid(ManageWindow window)
     /// </summary>
     void Drop(StorehouseView view, string over)
     {
-        var (kind, site, card, slot) = _drag;
+        var (kind, site, card) = _drag;
         string house = view.Site;
         if (kind == DragKind.Link)
         {
-            if (_cardAt.TryGetValue(over, out var target) && target.Site != site) Link(view, site, target.Site, card, slot);
+            if (_cardAt.TryGetValue(over, out var target) && target.Site != site) Link(view, site, target.Site, card);
             return;
         }
 
@@ -467,10 +453,9 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// Links two nodes when the target takes something the source sends; else says why not. From an Split A / B port (<paramref name="slot"/> 0
-    /// and up) the link of that letter is pointed at the target, keeping its place.
+    /// Links card <paramref name="card"/> of a node to another node when the target takes something the source sends; else says why not.
     /// </summary>
-    void Link(StorehouseView view, string from, string to, int card, int slot)
+    void Link(StorehouseView view, string from, string to, int card)
     {
         if (view.Node(from) is not { } source || view.Node(to) is not { } target || window.Catalog is not { } catalog) return;
 
@@ -480,9 +465,9 @@ public sealed class FlowGrid(ManageWindow window)
             return;
         }
 
-        window.Send(new LinkCommand(view.Site, from, to, true, Slot: slot) { Tick = 0 });
-        string port = slot >= 0 ? " " + SplitLabels.Port(card, slot) : "";
-        window.Tell($"Linked {source.Name}{port} → {target.Name}.");
+        window.Send(new LinkCommand(view.Site, from, to, true, Card: card) { Tick = 0 });
+        string copy = card > 0 ? $" (copy {card})" : "";
+        window.Tell($"Linked {source.Name}{copy} → {target.Name}.");
     }
 
     #endregion

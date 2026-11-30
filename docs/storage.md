@@ -41,10 +41,12 @@ Every finished storage and machine of the player's within range, rescanned on lo
 shown on the flow grid (below). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
 it, or when its Pick up box is ticked.
 
-- A link moves what the source holds now and the target takes now. Links from a source run in their order (↑ in the card's details moves one
-  earlier), the first with room first.
-- **Split A / B** (the button that otherwise reads In order) sends unit 1 down the source's first link (A), unit 2 down its second (B), and so
-  on, carrying on from the last unit sent across trips. Its links are listed as A, B... instead of 1, 2...
+- A link leaves from one card of its source (its own or a copy) and moves what the source holds now and the target takes now. A card's links
+  run in their order (↑ in the card's details moves one earlier), the first with room first.
+- **Grid order:** haulers work the grid like a page, top row first, left to right, then the next row down, one step per card that sends
+  something, and after the last start again at the top (`HaulingNetwork.SendingOrder`, `Cursor`: the card last served, set when a hauler picks
+  up). So to share a storage's goods between places in turn (A, B, C...), copy its card and link each copy to a different place: each copy is a
+  step of its own.
 - Links ignore the game's hauling rules: they pull from any storage, and a machine or deposit (a well, a mine, a farm) also takes its own
   product back into its output slot, up to its capacity. A line of wells can pass water from well to well to a water tower.
 - A link into the storehouse follows its filters.
@@ -61,25 +63,24 @@ some item is in both: general storage → iron plate storage is offered, iron pl
 
 The network as cards on a 10 × 12 grid, with a wire per link in any direction (out of the source's right side, into the target's left), its
 order at the start. Drag a card to move it (onto another card: they swap), drag from a card's ▸ port onto another card to link them, and drag
-a node from the tray onto a cell to add it. Clicking a card shows what it holds, its links, its split, Pick up and Take out of the network; with
-no card picked the box lists the haulers and what each is doing. The toolbar has Rescan, the haulers' count and Assign selected.
-
-A Split A / B card has a port per link instead of one ▸: **A** and **B** (and **C** once it has three links), stacked on its right, its second
-line ending "A/B". Dragging port A onto a card points link A there, keeping its place (B stays B); dragging it onto B's target swaps A and B.
-Each wire is labelled with its letter at its start.
+a node from the tray onto a cell to add it. Each wire starts at the card it leaves, labelled with that card's step in the grid order (2), with
+its place among the card's links after a dot when the card sends down several (2.1, 2.2), and ends at the target's closest card. Clicking a
+card shows what it holds, its step and the links it sends, Pick up, Add a copy and Take out of the network; with no card picked the box lists
+the haulers and what each is doing. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
+Assign selected.
 
 **Add a copy** puts another card of the picked node (its second line reads Copy 1, Copy 2...) in the free cell nearest its own, up to 8
-copies; a Split A / B node's copy has ports 1A, 1B (2A, 2B on copy 2...), the same links as the own card's A, B. **Remove copy** takes
-the picked copy off. A copy is the same node: links from or to any of its cards are its links, and each link's wire joins the closest cards of
-its two nodes. So several farms spread over the grid can each link to a copy of one wheatstraw storage beside them. Copies change only the
-grid, never what haulers do.
+copies; **Remove copy** takes the picked copy off with the links it sends (later copies' links move down with their cards). A copy is the same
+node: links into any of its cards are links to it, and each wire into it ends at its closest card, so several farms spread over the grid can
+each link to a copy of one wheatstraw storage beside them. A link from a copy leaves that copy and is a step of its own in the grid order.
 
 ## Haulers
 
 The Storehouse hauler job (task type 5100) is offered at the storehouse; at most three people hold it per storehouse (the fourth is refused
 with a bark). A hauler first puts away anything it still carries, then takes the best trip:
 
-1. Link trips, ranked by the storehouse filter tier of what goes into the storehouse (other targets count as Normal), link order breaking ties.
+1. Link trips, ranked by the storehouse filter tier of what goes into the storehouse (other targets count as Normal); ties go to the next card
+   in the grid order after the one last served, round again.
 2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
    loose items in range with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
    storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest
@@ -90,7 +91,7 @@ made into items as the game's haulers make it.
 
 ## Network inventory
 
-Every item stack in range by category and sub-category, each line naming its container. Hovering or clicking a line shows its container and
+Every item stack in range by category and sub-category, each line naming its container. The search box has a brighter fill, the tabs' hue. Hovering or clicking a line shows its container and
 distance; right-clicking sends the lead selected character there and opens the container on arrival (Engine support). The search takes plain
 text (any part, ignoring case) or, with Regex ticked, a regular expression, over item names or container names.
 
@@ -101,5 +102,6 @@ by reflection. Without them (Meitou 0.24.0) a click opens the inventory at the g
 
 ## Save
 
-Each storehouse's filters, nodes (in or out, split, turn, grid cell, copies' cells and Pick up) and links are saved in the mod's save data (`StorageSave`, version 3;
-older saves read with Pick up on the storehouse only, and version 1 saves with no copies).
+Each storehouse's filters, its network's cursor, nodes (in or out, grid cell, copies' cells and Pick up) and links (with the card each leaves)
+are saved in the mod's save data (`StorageSave`, version 4). Older saves read with each link on its source's own card and their split and turn
+dropped; version 2 with Pick up on the storehouse only, and version 1 with no copies.

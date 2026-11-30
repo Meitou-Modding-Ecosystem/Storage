@@ -148,4 +148,33 @@ public static class GridLayout
 
         return segments;
     }
+
+    /// <summary>
+    /// Each sending card's step in the grid's order (1 for the first card the haulers work, reading top to bottom, left to right), by node and card.
+    /// </summary>
+    public static Dictionary<(string Site, int Card), int> Steps(HaulingNetwork network)
+    {
+        var steps = new Dictionary<(string, int), int>();
+        foreach (var (site, card, _) in network.SendingOrder()) steps[(site, card)] = steps.Count + 1;
+        return steps;
+    }
+
+    /// <summary>
+    /// One card's step in the grid's order; 0 when it sends nothing.
+    /// </summary>
+    public static int Step(HaulingNetwork network, string site, int card) => Steps(network).GetValueOrDefault((site, card));
+
+    /// <summary>
+    /// A wire's label at its start: its card's step, and its place among the card's links after a dot when the card sends down several (2.1, 2.2).
+    /// </summary>
+    public static string WireLabel(int step, int index, int links)
+    {
+        string own = step.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return links > 1 ? $"{own}.{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : own;
+    }
+
+    /// <summary>
+    /// A card's second line: Copy N on a copy, then the node's kind. Plain text only: the game's font has no ⧉.
+    /// </summary>
+    public static string CardLine(int card, string kind) => card > 0 ? $"Copy {card} · {kind}" : kind;
 }

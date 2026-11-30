@@ -25,7 +25,8 @@ public sealed record WindowKeys(string Window, string Title, string Head, string
         r.RegisterStyle("tab-on", ButtonStyle(new Vector4(0.45f, 0.36f, 0.2f, 1))),
         r.RegisterStyle("row", Fill(new Vector4(0.11f, 0.105f, 0.09f, 1), new Vector4(0.17f, 0.15f, 0.12f, 1))),
         r.RegisterStyle("row-on", Fill(new Vector4(0.26f, 0.22f, 0.14f, 1), new Vector4(0.3f, 0.26f, 0.17f, 1))),
-        r.RegisterStyle("field", new UiStyle { Text = new Vector4(0.95f, 0.95f, 0.9f, 1) }),
+        // A text box's fill: the tab buttons' (Storage filters) brown hue, a step brighter so the box reads as a place to type.
+        r.RegisterStyle("field", new UiStyle { Background = new Vector4(0.3f, 0.27f, 0.2f, 1), Text = new Vector4(0.95f, 0.95f, 0.9f, 1) }),
         r.RegisterStyle("card", Fill(new Vector4(0.2f, 0.25f, 0.3f, 1), new Vector4(0.26f, 0.32f, 0.38f, 1)) with { TextAlign = "Center" }),
         r.RegisterStyle("card-on", Fill(new Vector4(0.45f, 0.36f, 0.2f, 1), new Vector4(0.5f, 0.4f, 0.24f, 1)) with { TextAlign = "Center" }),
         r.RegisterStyle("cell", Fill(new Vector4(0.1f, 0.1f, 0.09f, 1), new Vector4(0.14f, 0.14f, 0.12f, 1))),

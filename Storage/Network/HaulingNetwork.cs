@@ -3,31 +3,14 @@ using Meitou.Simulation;
 namespace Storage.Network;
 
 /// <summary>
-/// How a node shares what it sends between its links.
-/// </summary>
-public enum SplitMode : byte
-{
-    /// <summary>
-    /// Each unit goes down the first link (in the player's order) whose target takes it and has room.
-    /// </summary>
-    InOrder,
-
-    /// <summary>
-    /// The units take the node's links in turn: with two links every odd unit goes down the first and every even unit down the second (with
-    /// three, one in three each). A unit waits while the link whose turn it is cannot take it, so the split stays exact.
-    /// </summary>
-    Alternate,
-}
-
-/// <summary>
 /// One link of a hauling network: units go from <see cref="From"/> to <see cref="To"/> (site ids), only units both ends can hold
-/// (<see cref="ItemSet"/>).
+/// (<see cref="ItemSet"/>). <see cref="Card"/> is the card of <see cref="From"/> on the grid the link leaves from (0 its own, 1 and up a copy): the
+/// grid is worked card by card in reading order, so a node with links from several cards sends to each in turn.
 /// </summary>
-public sealed record NetworkLink(string From, string To);
+public sealed record NetworkLink(string From, string To, int Card = 0);
 
 /// <summary>
-/// A node's settings: whether it is in the network, how it splits what it sends, its turn counter for <see cref="SplitMode.Alternate"/>, and its
-/// cells on the network grid (the Hauling network tab's layout): its own card's and its copies' (more cards of the same node, so wires from far
+/// A node's settings: whether it is in the network, whether haulers bring it loose items, and its cells on the network grid (the Hauling network tab's layout): its own card's and its copies' (more cards of the same node, so wires from far
 /// apart can reach it nearby).
 /// </summary>
 public sealed class NodeSettings
@@ -36,16 +19,6 @@ public sealed class NodeSettings
     /// Whether the node is in the network: only active nodes' links are worked.
     /// </summary>
     public bool Active { get; set; }
-
-    /// <summary>
-    /// How the node shares what it sends.
-    /// </summary>
-    public SplitMode Split { get; set; }
-
-    /// <summary>
-    /// Units sent so far, for <see cref="SplitMode.Alternate"/>: the next unit takes link <c>Turn % links</c>.
-    /// </summary>
-    public long Turn { get; set; }
 
     /// <summary>
     /// The node's column on the grid; -1 until placed (the tab places it).
@@ -73,7 +46,7 @@ public sealed class NodeSettings
     /// </summary>
     public NodeSettings Copy()
     {
-        var copy = new NodeSettings { Active = Active, Split = Split, Turn = Turn, Column = Column, Row = Row, PickUp = PickUp };
+        var copy = new NodeSettings { Active = Active, Column = Column, Row = Row, PickUp = PickUp };
         copy.Copies.AddRange(Copies);
         return copy;
     }
@@ -81,8 +54,9 @@ public sealed class NodeSettings
 
 /// <summary>
 /// One storehouse's hauling network (docs/storage.md "Hauling network"): the storages and machines in its range the player activated, and the
-/// links between them. The storehouse itself is always active. Links run in the player's order; a node may send down several links (to several
-/// targets, in different directions) and receive from several. Changed only in the system's serial steps; the interface reads a copy.
+/// links between them. The storehouse itself is always active. The grid is worked top to bottom, left to right, card by card, and round again
+/// (<see cref="SendingOrder"/>, <see cref="Cursor"/>); a card's own links run in the player's order. A node may send from several cards (copies)
+/// and receive from several. Changed only in the system's serial steps; the interface reads a copy.
 /// </summary>
 public sealed class HaulingNetwork(string storehouse)
 {
@@ -115,6 +89,12 @@ public sealed class HaulingNetwork(string storehouse)
     /// The storehouse's site id.
     /// </summary>
     public string Storehouse { get; } = storehouse;
+
+    /// <summary>
+    /// The grid position (<see cref="Position"/>) of the card the haulers last served; the next trip looks from the card after it, round to the
+    /// top again. -1 before the first.
+    /// </summary>
+    public int Cursor { get; set; } = -1;
 
     /// <summary>
     /// The links, in order.
@@ -169,59 +149,70 @@ public sealed class HaulingNetwork(string storehouse)
     }
 
     /// <summary>
-    /// Adds a link at the end; false (nothing added) for a link to itself, one already there, or a full network.
+    /// Adds a link from card <paramref name="card"/> of <paramref name="from"/> at the end; false (nothing added) for a link to itself, one already
+    /// there, or a full network.
     /// </summary>
-    public bool Link(string from, string to)
+    public bool Link(string from, string to, int card = 0)
     {
-        if (from == to || _links.Count >= MaxLinks || _links.Contains(new NetworkLink(from, to))) return false;
+        var link = new NetworkLink(from, to, Math.Max(0, card));
+        if (from == to || _links.Count >= MaxLinks || _links.Contains(link)) return false;
 
-        _links.Add(new NetworkLink(from, to));
-        return true;
-    }
-
-    /// <summary>
-    /// Points a source's link number <paramref name="slot"/> (0 is its first: A on an odd / even card) at <paramref name="to"/>, keeping its place
-    /// in the order: the link there now is retargeted, or, when <paramref name="to"/> is already another of its links, the two swap targets. A
-    /// slot past the source's links adds the link at the end (nothing when it is already there). False for a link to itself, a slot below 0, or
-    /// a full network.
-    /// </summary>
-    public bool SetSlot(string from, int slot, string to)
-    {
-        if (from == to || slot < 0) return false;
-
-        var mine = new List<int>();
-        for (int i = 0; i < _links.Count; i++)
-            if (_links[i].From == from) mine.Add(i);
-
-        int existing = _links.IndexOf(new NetworkLink(from, to));
-        if (slot >= mine.Count) return existing >= 0 || Link(from, to);
-
-        int at = mine[slot];
-        if (existing >= 0 && existing != at) _links[existing] = _links[at];
-        _links[at] = new NetworkLink(from, to);
+        _links.Add(link);
         return true;
     }
 
     /// <summary>
     /// Removes a link; false when it was not there.
     /// </summary>
-    public bool Unlink(string from, string to) => _links.Remove(new NetworkLink(from, to));
+    public bool Unlink(string from, string to, int card = 0) => _links.Remove(new NetworkLink(from, to, card));
 
     /// <summary>
-    /// Moves a link one place earlier (<paramref name="step"/> -1) or later (+1) among its source's links.
+    /// Moves a link one place earlier (<paramref name="step"/> -1) or later (+1) among its card's links.
     /// </summary>
-    public void Move(string from, string to, int step)
+    public void Move(string from, string to, int step, int card = 0)
     {
-        int at = _links.IndexOf(new NetworkLink(from, to));
+        int at = _links.IndexOf(new NetworkLink(from, to, card));
         if (at < 0) return;
 
         int other = step < 0
-            ? (at == 0 ? -1 : _links.FindLastIndex(at - 1, l => l.From == from))
-            : _links.FindIndex(at + 1, l => l.From == from);
+            ? (at == 0 ? -1 : _links.FindLastIndex(at - 1, l => l.From == from && l.Card == card))
+            : _links.FindIndex(at + 1, l => l.From == from && l.Card == card);
         if (other < 0 || other == at) return;
 
         (_links[at], _links[other]) = (_links[other], _links[at]);
     }
+
+    /// <summary>
+    /// The card a link leaves from: its own card, or the node's own when that copy is gone.
+    /// </summary>
+    public int CardOf(NetworkLink link) =>
+        link.Card > 0 && _nodes.TryGetValue(link.From, out var node) && link.Card <= node.Copies.Count ? link.Card : 0;
+
+    /// <summary>
+    /// A card's place in reading order (top to bottom, left to right): row × columns + column; a card not placed yet comes after every placed one.
+    /// </summary>
+    public int Position(string site, int card)
+    {
+        if (!_nodes.TryGetValue(site, out var node)) return GridColumns * GridRows;
+
+        var (column, row) = card > 0 && card <= node.Copies.Count ? node.Copies[card - 1] : (node.Column, node.Row);
+        return column < 0 || row < 0 ? GridColumns * GridRows : row * GridColumns + column;
+    }
+
+    /// <summary>
+    /// The cards active links leave from, in reading order (ties: by site, then card): the order the haulers work the grid in.
+    /// </summary>
+    public List<(string Site, int Card, int Position)> SendingOrder() =>
+    [
+        .. ActiveLinks.Select(l => (l.From, Card: CardOf(l))).Distinct()
+            .Select(c => (c.From, c.Card, Position(c.From, c.Card)))
+            .OrderBy(c => c.Item3).ThenBy(c => c.From, StringComparer.Ordinal).ThenBy(c => c.Card),
+    ];
+
+    /// <summary>
+    /// The active links one card sends down, in the player's order.
+    /// </summary>
+    public IEnumerable<NetworkLink> OutOf(string from, int card) => Out(from).Where(l => CardOf(l) == card);
 
     /// <summary>
     /// The active links a node sends down, in order: both ends active.
@@ -267,7 +258,13 @@ public sealed class HaulingNetwork(string storehouse)
     /// </summary>
     public void RemoveCopy(string site, int card)
     {
-        if (_nodes.TryGetValue(site, out var node) && card > 0 && card <= node.Copies.Count) node.Copies.RemoveAt(card - 1);
+        if (!_nodes.TryGetValue(site, out var node) || card <= 0 || card > node.Copies.Count) return;
+
+        // The copy's links go with it; the later copies' links follow their cards down one.
+        node.Copies.RemoveAt(card - 1);
+        _links.RemoveAll(l => l.From == site && l.Card == card);
+        for (int i = 0; i < _links.Count; i++)
+            if (_links[i].From == site && _links[i].Card > card) _links[i] = _links[i] with { Card = _links[i].Card - 1 };
     }
 
     /// <summary>
@@ -299,7 +296,7 @@ public sealed class HaulingNetwork(string storehouse)
     /// </summary>
     public HaulingNetwork Copy()
     {
-        var copy = new HaulingNetwork(Storehouse);
+        var copy = new HaulingNetwork(Storehouse) { Cursor = Cursor };
         foreach (var (site, node) in _nodes) copy.Load(site, node.Copy());
         foreach (var link in _links) copy.Load(link);
         return copy;
@@ -311,12 +308,11 @@ public sealed class HaulingNetwork(string storehouse)
     public void Hash(ref StateHasher hasher)
     {
         hasher.Add(Rng.StableHash(Storehouse));
+        hasher.Add(Cursor);
         foreach (var (site, node) in _nodes)
         {
             hasher.Add(Rng.StableHash(site));
             hasher.Add(node.Active);
-            hasher.Add((int)node.Split);
-            hasher.Add(node.Turn);
             hasher.Add(node.Column);
             hasher.Add(node.Row);
             hasher.Add(node.PickUp);
@@ -332,6 +328,7 @@ public sealed class HaulingNetwork(string storehouse)
         {
             hasher.Add(Rng.StableHash(link.From));
             hasher.Add(Rng.StableHash(link.To));
+            hasher.Add(link.Card);
         }
     }
 }

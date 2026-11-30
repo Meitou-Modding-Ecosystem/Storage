@@ -14,7 +14,8 @@ public sealed record PlanInput(HaulingNetwork Network, IReadOnlyDictionary<strin
 
 /// <summary>
 /// Chooses a storehouse hauler's next trip (docs/storage.md "Haulers"). Network links come first, the link whose target ranks highest (a link
-/// into the storehouse ranks by its filter tier, any other link as Normal; ties in the player's link order); then gathering what the filters allow
+/// into the storehouse ranks by its filter tier, any other link as Normal); ties go to the next card in the grid's reading order after the one
+/// last served, round to the top again (<see cref="HaulingNetwork.SendingOrder"/>, <see cref="HaulingNetwork.Cursor"/>); then gathering what the filters allow
 /// into the storehouse and loose items to the nodes ticked to pick them up, the highest tier first, then the nearest to the hauler. A pure read: the
 /// same input gives the same trip.
 /// </summary>
@@ -39,19 +40,25 @@ public static class HaulPlanner
     #region Links
 
     /// <summary>
-    /// The best trip down the network's links; null for none.
+    /// The best trip down the network's links; null for none. The cards are tried from the one after the last served, in reading order and round
+    /// again, so a node with several cards (copies) linked to different targets sends to each in turn: the grid's A, B, C.
     /// </summary>
     static Trip? LinkTrip(PlanInput input, int budget)
     {
+        var order = input.Network.SendingOrder();
+        if (order.Count == 0) return null;
+
+        int start = Math.Max(0, order.FindIndex(c => c.Position > input.Network.Cursor));
         Trip? best = null;
         var bestRank = StoragePriority.Forbidden;
-        foreach (string from in input.Network.ActiveLinks.Select(l => l.From).Distinct())
+        for (int k = 0; k < order.Count; k++)
         {
+            var (from, card, position) = order[(start + k) % order.Count];
             if (!input.Nodes.TryGetValue(from, out var source)) continue;
 
             foreach (var stock in source.Holds)
             {
-                if (SourceTrip(input, source, stock, budget) is not { } trip) continue;
+                if (CardTrip(input, source, card, position, stock, budget) is not { } trip) continue;
 
                 var rank = Rank(input, trip);
                 if (best is not null && rank <= bestRank) continue;
@@ -65,45 +72,16 @@ public static class HaulPlanner
     }
 
     /// <summary>
-    /// A trip of one stock down its source's links; null when none of them takes any now.
+    /// A trip of one stock down one card's links, filling the first target with room, then the next; null when none of them takes any now.
     /// </summary>
-    static Trip? SourceTrip(PlanInput input, NodeView source, Stock stock, int budget)
+    static Trip? CardTrip(PlanInput input, NodeView source, int card, int position, Stock stock, int budget)
     {
-        int free = stock.Count - input.Claimed.GetValueOrDefault((source.Site, stock.Record));
-        if (free <= 0) return null;
+        int units = Math.Min(stock.Count - input.Claimed.GetValueOrDefault((source.Site, stock.Record)), budget);
+        if (units <= 0) return null;
 
-        var targets = Targets(input, source, stock).ToList();
-        if (targets.Count == 0) return null;
-
-        var settings = input.Network.Nodes.GetValueOrDefault(source.Site);
-        var place = new PickPlace(PickKind.Node, source.Site, 0, source.Position);
-        return settings is { Split: SplitMode.Alternate }
-            ? Alternating(input, place, stock, targets, Math.Min(free, budget), settings.Turn)
-            : InOrder(input, place, stock, targets, Math.Min(free, budget));
-    }
-
-    /// <summary>
-    /// The source's link targets in link order that can ever take the stock (the storehouse only while its filters allow it).
-    /// </summary>
-    static IEnumerable<NodeView> Targets(PlanInput input, NodeView source, Stock stock)
-    {
-        foreach (var link in input.Network.Out(source.Site))
-        {
-            if (!input.Nodes.TryGetValue(link.To, out var target) || !target.Takes.Contains(stock.Record, stock.Type)) continue;
-            if (target.Site == input.Network.Storehouse && !input.Filter.Allows(stock.Record, input.Catalog)) continue;
-
-            yield return target;
-        }
-    }
-
-    /// <summary>
-    /// <see cref="SplitMode.InOrder"/>: the units fill the first target with room, then the next.
-    /// </summary>
-    static Trip? InOrder(PlanInput input, PickPlace place, Stock stock, List<NodeView> targets, int units)
-    {
         var drops = new List<Drop>();
         int left = units;
-        foreach (var target in targets)
+        foreach (var target in Targets(input, source, card, stock))
         {
             int room = Room(input, target, stock);
             if (room <= 0) continue;
@@ -114,31 +92,22 @@ public static class HaulPlanner
             if (left == 0) break;
         }
 
-        return drops.Count == 0 ? null : new Trip(place, stock.Record, stock.Type, units - left, drops);
+        var place = new PickPlace(PickKind.Node, source.Site, 0, source.Position);
+        return drops.Count == 0 ? null : new Trip(place, stock.Record, stock.Type, units - left, drops, position);
     }
 
     /// <summary>
-    /// <see cref="SplitMode.Alternate"/>: unit <c>turn + i</c> goes to target <c>(turn + i) % targets</c>; the trip stops at the first unit whose
-    /// target has no room, so the units keep their turns.
+    /// A card's link targets in link order that can ever take the stock (the storehouse only while its filters allow it).
     /// </summary>
-    static Trip? Alternating(PlanInput input, PickPlace place, Stock stock, List<NodeView> targets, int units, long turn)
+    static IEnumerable<NodeView> Targets(PlanInput input, NodeView source, int card, Stock stock)
     {
-        var rooms = targets.Select(t => Room(input, t, stock)).ToArray();
-        var counts = new int[targets.Count];
-        int taken = 0;
-        while (taken < units)
+        foreach (var link in input.Network.OutOf(source.Site, card))
         {
-            int k = (int)((turn + taken) % targets.Count);
-            if (rooms[k] <= counts[k]) break;
+            if (!input.Nodes.TryGetValue(link.To, out var target) || !target.Takes.Contains(stock.Record, stock.Type)) continue;
+            if (target.Site == input.Network.Storehouse && !input.Filter.Allows(stock.Record, input.Catalog)) continue;
 
-            counts[k]++;
-            taken++;
+            yield return target;
         }
-
-        if (taken == 0) return null;
-
-        var sequence = Enumerable.Range(0, taken).Select(i => targets[(int)((turn + i) % targets.Count)].Site).ToList();
-        return new Trip(place, stock.Record, stock.Type, taken, Trip.Grouped(sequence), sequence);
     }
 
     /// <summary>

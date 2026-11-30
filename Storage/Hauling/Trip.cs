@@ -42,24 +42,17 @@ public readonly record struct Drop(string Target, int Count);
 
 /// <summary>
 /// A hauler's trip (docs/storage.md "Haulers"): pick up <see cref="Count"/> units of one record at <see cref="From"/>, then drop them off in
-/// order. An alternating split's trip lists each unit's target in turn order (<see cref="Sequence"/>), and its source's turn moves on by the units
-/// picked.
+/// order. A link trip names the grid position of the card it serves (<see cref="Step"/>, -1 for any other trip): once picked up, the network's
+/// cursor moves to it, so the next trip looks from the card after it.
 /// </summary>
-public sealed record Trip(PickPlace From, string Record, FcsRecordType Type, int Count, IReadOnlyList<Drop> Drops, IReadOnlyList<string>? Sequence = null)
+public sealed record Trip(PickPlace From, string Record, FcsRecordType Type, int Count, IReadOnlyList<Drop> Drops, int Step = -1)
 {
     /// <summary>
-    /// Whether the trip follows an alternating split.
-    /// </summary>
-    public bool Alternates => Sequence is not null;
-
-    /// <summary>
-    /// The trip once only <paramref name="picked"/> of its units were picked up: an alternating trip keeps its first units' turns, another drops
-    /// off in its order until the units run out.
+    /// The trip once only <paramref name="picked"/> of its units were picked up: it drops off in its order until the units run out.
     /// </summary>
     public Trip Cut(int picked)
     {
         if (picked >= Count) return this;
-        if (Sequence is { } sequence) return this with { Count = picked, Drops = Grouped(sequence.Take(picked)), Sequence = [.. sequence.Take(picked)] };
 
         var drops = new List<Drop>();
         int left = picked;
@@ -73,12 +66,6 @@ public sealed record Trip(PickPlace From, string Record, FcsRecordType Type, int
 
         return this with { Count = picked, Drops = drops };
     }
-
-    /// <summary>
-    /// The units' targets as drops, one per target in order of first turn.
-    /// </summary>
-    public static IReadOnlyList<Drop> Grouped(IEnumerable<string> sequence) =>
-        [.. sequence.GroupBy(t => t, StringComparer.Ordinal).Select(g => new Drop(g.Key, g.Count()))];
 }
 
 /// <summary>

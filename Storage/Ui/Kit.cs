@@ -90,12 +90,13 @@ public sealed class Kit(WindowKeys keys)
         };
 
     /// <summary>
-    /// A text box whose changes run <paramref name="argument"/> with the text.
+    /// A text box whose changes run <paramref name="argument"/> with the text; <paramref name="field"/> fills it with the brighter field style.
     /// </summary>
-    public UiNode TextBox(string id, string text, string argument, float left, float top, float width, float height) =>
+    public UiNode TextBox(string id, string text, string argument, float left, float top, float width, float height, bool field = false) =>
         new(id, UiNodeKind.TextBox)
         {
             Placement = new UiPlacement(width, height, Left: left, Top: top),
+            Style = field ? keys.Field : "",
             Text = text,
             MaxLength = 120,
             Action = keys.Action,
