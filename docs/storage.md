@@ -6,7 +6,7 @@ inventory, storage filters, a hauler job for up to three people and a hauling ne
 ## Storehouse
 
 - Record `1-Storage.mod`, made in the data phase from the imported look `900000-Storage.mod` plus General storage functionality
-  (`2950-gamedata.base`): a 16 × 12 grid of any item type, stacks ×4, 40 building materials, build category `STORAGE`, `max operators` 0 (the
+  (`2950-gamedata.base`): a 16 × 12 grid of any item type, stacks ×10, 40 building materials, build category `STORAGE`, `max operators` 0 (the
   panel's Workers line reads "-"; General storage's own is 5). It is unlocked from the start (`_Default Start`'s `enable buildings`).
 - It can only be built outside: a ghost standing in or on another building is refused ("A storehouse must be built outside.").
 - Its range is 1500 m (15000 world units) on the ground plane.
@@ -52,6 +52,7 @@ it, or when its Pick up box is ticked.
 - Links ignore the game's hauling rules: they pull from any storage, and a machine or deposit (a well, a mine, a farm) also takes its own
   product back into its output slot, up to its capacity. A line of wells can pass water from well to well to a water tower.
 - A link into the storehouse follows its filters.
+- A node whose **Put priority** is Forbidden (the building panel's, or the storehouse's own in the Storage filters tab) gets nothing from the haulers: no link, gathering or leftover puts anything into it (`NodeView.PutForbidden`), as the game's own searches pass it over. With Problems on, a forbidden card that links or Pick up would fill is red.
 - **Pick up** on a node (a box under its card's port and in its details; a ticked card has a red line along its bottom) has the haulers
   bring it loose items in range it takes. Only the storehouse's is ticked at first; ticking one outside the network puts it in.
 
