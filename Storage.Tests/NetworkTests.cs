@@ -41,6 +41,24 @@ public sealed class NetworkTests
     }
 
     [Fact]
+    public void A_split_port_sets_its_own_link_and_keeps_the_order()
+    {
+        var network = new HaulingNetwork(House);
+        network.Link("a", "x");
+        network.Link("b", "y");
+
+        // B (slot 1) past the source's links adds it; A (slot 0) is retargeted in place.
+        Assert.True(network.SetSlot("a", 1, "z"));
+        Assert.True(network.SetSlot("a", 0, "w"));
+        Assert.Equal([new NetworkLink("a", "w"), new NetworkLink("b", "y"), new NetworkLink("a", "z")], network.Links);
+
+        // Pointing A at B's target swaps the two.
+        Assert.True(network.SetSlot("a", 0, "z"));
+        Assert.Equal([new NetworkLink("a", "z"), new NetworkLink("b", "y"), new NetworkLink("a", "w")], network.Links);
+        Assert.False(network.SetSlot("a", 0, "a"));
+    }
+
+    [Fact]
     public void Move_swaps_a_link_with_its_sources_previous_or_next()
     {
         var network = new HaulingNetwork(House);

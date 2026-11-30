@@ -139,6 +139,21 @@ public sealed class InterfaceTests
     }
 
     [Fact]
+    public void Split_ports_read_A_and_B_and_carry_the_copy_number()
+    {
+        Assert.Equal(2, SplitLabels.Ports(0));
+        Assert.Equal(2, SplitLabels.Ports(1));
+        Assert.Equal(3, SplitLabels.Ports(5));
+        Assert.Equal(["A", "B"], new[] { SplitLabels.Port(0, 0), SplitLabels.Port(0, 1) });
+        Assert.Equal(["1A", "1B"], new[] { SplitLabels.Port(1, 0), SplitLabels.Port(1, 1) });
+        Assert.Equal("Copy 1 · storage", SplitLabels.CardLine(1, "storage", alternate: true));
+        Assert.Equal("storage · A/B", SplitLabels.CardLine(0, "storage", alternate: true));
+        Assert.Equal("storage", SplitLabels.CardLine(0, "storage", alternate: false));
+        Assert.Equal("B", SplitLabels.Order(1, alternate: true));
+        Assert.Equal("2", SplitLabels.Order(1, alternate: false));
+    }
+
+    [Fact]
     public void A_storehouse_must_stand_outside()
     {
         var storehouse = new BuildingBuildData { Id = Ids.Storehouse, Name = "Storehouse" };

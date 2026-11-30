@@ -43,8 +43,8 @@ it, or when its Pick up box is ticked.
 
 - A link moves what the source holds now and the target takes now. Links from a source run in their order (↑ in the card's details moves one
   earlier), the first with room first.
-- **Odd / even** on a source with two or more links sends unit 1 down its first link, unit 2 down its second, and so on, carrying on from the
-  last unit sent across trips.
+- **Split A / B** (the button that otherwise reads In order) sends unit 1 down the source's first link (A), unit 2 down its second (B), and so
+  on, carrying on from the last unit sent across trips. Its links are listed as A, B... instead of 1, 2...
 - Links ignore the game's hauling rules: they pull from any storage, and a machine or deposit (a well, a mine, a farm) also takes its own
   product back into its output slot, up to its capacity. A line of wells can pass water from well to well to a water tower.
 - A link into the storehouse follows its filters.
@@ -64,7 +64,12 @@ order at the start. Drag a card to move it (onto another card: they swap), drag 
 a node from the tray onto a cell to add it. Clicking a card shows what it holds, its links, its split, Pick up and Take out of the network; with
 no card picked the box lists the haulers and what each is doing. The toolbar has Rescan, the haulers' count and Assign selected.
 
-**Add a copy** puts another card of the picked node (marked ⧉ copy) in the free cell nearest its own, up to 8 copies; **Remove copy** takes
+A Split A / B card has a port per link instead of one ▸: **A** and **B** (and **C** once it has three links), stacked on its right, its second
+line ending "A/B". Dragging port A onto a card points link A there, keeping its place (B stays B); dragging it onto B's target swaps A and B.
+Each wire is labelled with its letter at its start.
+
+**Add a copy** puts another card of the picked node (its second line reads Copy 1, Copy 2...) in the free cell nearest its own, up to 8
+copies; a Split A / B node's copy has ports 1A, 1B (2A, 2B on copy 2...), the same links as the own card's A, B. **Remove copy** takes
 the picked copy off. A copy is the same node: links from or to any of its cards are its links, and each link's wire joins the closest cards of
 its two nodes. So several farms spread over the grid can each link to a copy of one wheatstraw storage beside them. Copies change only the
 grid, never what haulers do.

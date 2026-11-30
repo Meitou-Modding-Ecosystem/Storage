@@ -159,7 +159,7 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
             return;
         }
 
-        if (!network.Link(link.From, link.To)) return;
+        if (!(link.Slot >= 0 ? network.SetSlot(link.From, link.Slot, link.To) : network.Link(link.From, link.To))) return;
 
         network.SetActive(link.From, true);
         network.SetActive(link.To, true);
