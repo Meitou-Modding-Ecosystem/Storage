@@ -31,9 +31,9 @@ public sealed class StorageSettings
     public int AccessMetres { get; set; } = DefaultAccessMetres;
 
     /// <summary>
-    /// Whether a storehouse's haulers pick up the loose items its filters allow lying within its range, as well as finished goods waiting in
-    /// machines' outputs.
+    /// Whether a storehouse's haulers pick up loose items lying within its range, for the network's nodes whose Pick up box is ticked (the
+    /// storehouse's at first, only what its filters allow).
     /// </summary>
-    [Setting("Haulers gather loose items", Hint = "Storehouse haulers also pick up allowed items lying on the ground within range.")]
+    [Setting("Haulers gather loose items", Hint = "Storehouse haulers pick up items lying on the ground within range for the storages whose Pick up box is ticked.")]
     public bool GatherGround { get; set; } = true;
 }

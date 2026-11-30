@@ -176,6 +176,72 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void A_ticked_storage_gets_the_loose_items_it_takes()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("barn", true);
+        network.SetPickUp("barn", true);
+        network.SetPickUp(House, false);
+        var barn = Node("barn", NodeKind.Storage, ItemSet.Of(["wheat"]), ItemSet.Of(["wheat"]), 10);
+        var gather = new List<GatherSource> { Ground(1, "plate", Vector3.Zero), Ground(2, "wheat", new Vector3(50, 0, 0)) };
+
+        var trip = HaulPlanner.Plan(Input(network, null, gather, Storehouse(), barn), Vector3.Zero, 20)!;
+
+        Assert.Equal(2, trip.From.Ground);
+        Assert.Equal([new Drop("barn", 1)], trip.Drops);
+    }
+
+    [Fact]
+    public void An_unticked_storage_or_one_out_of_the_network_gets_no_loose_items()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetPickUp(House, false);
+        network.SetPickUp("barn", true);
+        var barn = Node("barn", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var gather = new List<GatherSource> { Ground(1, "wheat", Vector3.Zero) };
+
+        Assert.Null(HaulPlanner.Plan(Input(network, null, gather, Storehouse(), barn), Vector3.Zero, 20));
+
+        network.SetActive("barn", true);
+        network.SetPickUp("barn", false);
+        Assert.Null(HaulPlanner.Plan(Input(network, null, gather, Storehouse(), barn), Vector3.Zero, 20));
+    }
+
+    [Fact]
+    public void A_loose_item_goes_to_the_higher_tier_then_the_nearer_ticked_storage()
+    {
+        var network = new HaulingNetwork(House);
+        foreach (string site in new[] { "a", "bbbbbbbb" })
+        {
+            network.SetActive(site, true);
+            network.SetPickUp(site, true);
+        }
+
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var far = Node("bbbbbbbb", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var gather = new List<GatherSource> { Ground(1, "plate", new Vector3(100, 0, 0)) };
+
+        var filter = new StorehouseFilter();
+        filter.Put(FilterScope.Item, "plate", StoragePriority.Low, Catalog);
+        var toA = HaulPlanner.Plan(Input(network, filter, gather, Storehouse(), a, far), Vector3.Zero, 20)!;
+        Assert.Equal("a", Assert.Single(toA.Drops).Target);
+
+        filter.Put(FilterScope.Item, "plate", StoragePriority.High, Catalog);
+        var toHouse = HaulPlanner.Plan(Input(network, filter, gather, Storehouse(), a, far), Vector3.Zero, 20)!;
+        Assert.Equal(House, Assert.Single(toHouse.Drops).Target);
+    }
+
+    [Fact]
+    public void Only_the_storehouse_picks_up_loose_items_at_first()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("barn", true);
+
+        Assert.Equal([House], network.PickUpNodes);
+        Assert.False(network.Node("barn").PickUp);
+    }
+
+    [Fact]
     public void A_trip_carries_at_most_what_the_hauler_can()
     {
         var network = new HaulingNetwork(House);

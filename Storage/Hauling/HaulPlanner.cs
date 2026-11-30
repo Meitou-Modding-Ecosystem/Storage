@@ -15,7 +15,8 @@ public sealed record PlanInput(HaulingNetwork Network, IReadOnlyDictionary<strin
 /// <summary>
 /// Chooses a storehouse hauler's next trip (docs/storage.md "Haulers"). Network links come first, the link whose target ranks highest (a link
 /// into the storehouse ranks by its filter tier, any other link as Normal; ties in the player's link order); then gathering what the filters allow
-/// into the storehouse, the highest tier first, then the nearest to the hauler. A pure read: the same input gives the same trip.
+/// into the storehouse and loose items to the nodes ticked to pick them up, the highest tier first, then the nearest to the hauler. A pure read: the
+/// same input gives the same trip.
 /// </summary>
 public static class HaulPlanner
 {
@@ -156,24 +157,42 @@ public static class HaulPlanner
     #region Gathering
 
     /// <summary>
-    /// The best gathering trip into the storehouse: the highest filter tier, then the nearest to the hauler, then the lower place key; null for none.
+    /// The best gathering trip: a finished machine output into the storehouse, or a loose item to a node whose Pick up loose items box is ticked
+    /// and that takes it (the storehouse only what its filters allow). The highest tier first (the storehouse's filter tier, Normal for any other
+    /// node), then the source nearest the hauler, then the target nearest the source, then the lower keys; null for none.
     /// </summary>
     static Trip? GatherTrip(PlanInput input, Vector3 at, int budget)
     {
-        var storehouse = input.Nodes[input.Network.Storehouse];
+        var pickUp = input.Network.PickUpNodes.Select(s => input.Nodes.GetValueOrDefault(s)).OfType<NodeView>().ToList();
         var best = input.Gather
-            .Select(g => (Source: g, Level: input.Filter.Level(g.Record, input.Catalog), Free: Free(input, g)))
-            .Where(c => c.Level != StoragePriority.Forbidden && c.Free > 0)
+            .Select(g => (Source: g, Free: Free(input, g)))
+            .Where(c => c.Free > 0)
+            .SelectMany(c => TargetsOf(input, c.Source, pickUp).Select(t => (c.Source, c.Free, Target: t, Level: Level(input, t, c.Source))))
+            .Where(c => c.Level != StoragePriority.Forbidden)
             .OrderByDescending(c => c.Level)
             .ThenBy(c => Vector3.DistanceSquared(Flat(c.Source.Place.Position), Flat(at)))
+            .ThenBy(c => Vector3.DistanceSquared(Flat(c.Target.Position), Flat(c.Source.Place.Position)))
             .ThenBy(c => c.Source.Place.Key, StringComparer.Ordinal)
-            .Select(c => (c.Source, Units: Math.Min(Math.Min(c.Free, budget), storehouse.RoomFor(c.Source.Record, c.Source.Type))))
+            .ThenBy(c => c.Target.Site, StringComparer.Ordinal)
+            .Select(c => (c.Source, c.Target, Units: Math.Min(Math.Min(c.Free, budget), c.Target.RoomFor(c.Source.Record, c.Source.Type))))
             .FirstOrDefault(c => c.Units > 0);
         if (best.Source is null) return null;
 
-        var drop = new Drop(storehouse.Site, best.Units);
+        var drop = new Drop(best.Target.Site, best.Units);
         return new Trip(best.Source.Place, best.Source.Record, best.Source.Type, best.Units, [drop]);
     }
+
+    /// <summary>
+    /// Where a gather source may go: a machine's output to the storehouse; a loose item to each node that picks up loose items.
+    /// </summary>
+    static IEnumerable<NodeView> TargetsOf(PlanInput input, GatherSource source, List<NodeView> pickUp) =>
+        source.Place.Kind == PickKind.Ground ? pickUp : input.Nodes.TryGetValue(input.Network.Storehouse, out var house) ? [house] : [];
+
+    /// <summary>
+    /// A gathering trip's tier: the storehouse's filter tier for the item, Normal for any other node.
+    /// </summary>
+    static StoragePriority Level(PlanInput input, NodeView target, GatherSource source) =>
+        target.Site == input.Network.Storehouse ? input.Filter.Level(source.Record, input.Catalog) : StoragePriority.Normal;
 
     /// <summary>
     /// The units of a gather source no other hauler has claimed.

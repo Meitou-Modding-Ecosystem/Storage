@@ -20,6 +20,11 @@ public sealed class FlowGrid(ManageWindow window)
     const float CellWidth = 84, CellHeight = 52, Inset = 5, Thickness = 2, PortWidth = 14, TrayWidth = 210;
 
     /// <summary>
+    /// The height of a card's Pick up loose items box, under its port, pixels.
+    /// </summary>
+    const float BoxHeight = 16;
+
+    /// <summary>
     /// The scroll views' ids.
     /// </summary>
     const string CanvasId = "storage-grid-canvas", TrayId = "storage-grid-tray";
@@ -135,7 +140,7 @@ public sealed class FlowGrid(ManageWindow window)
 
         box.Children.Add(kit.Label(node.Name, 6, 4, TrayWidth - 12, 22, kit.Keys.Head));
         float y = 28;
-        foreach (var stock in node.Holds.OrderByDescending(s => s.Count).Take(3))
+        foreach (var stock in node.Holds.OrderByDescending(s => s.Count).Take(2))
         {
             string name = window.Catalog?.Find(stock.Record)?.Name ?? stock.Record;
             box.Children.Add(kit.Label($"{name} × {stock.Count}", 6, y, TrayWidth - 12, 20, kit.Keys.Hint));
@@ -145,8 +150,9 @@ public sealed class FlowGrid(ManageWindow window)
         y = Links(box, kit, view, site, y + 4);
         var split = view.Network.Nodes.GetValueOrDefault(site)?.Split ?? SplitMode.InOrder;
         string next = split == SplitMode.Alternate ? nameof(SplitMode.InOrder) : nameof(SplitMode.Alternate);
-        box.Children.Add(kit.Button(split == SplitMode.Alternate ? "Split: odd / even" : "Split: in order", Kit.Args("n-split", site, next), 6, y,
-            TrayWidth - 12, 24));
+        float half = (TrayWidth - 16) / 2;
+        box.Children.Add(kit.Button(split == SplitMode.Alternate ? "Odd / even" : "In order", Kit.Args("n-split", site, next), 6, y, half, 24));
+        box.Children.Add(NetworkTab.PickUpBox(kit, view, node, 10 + half, y, half, 24, "Pick up"));
         Copies(box, kit, view, site, y + 28);
         if (node.Kind != NodeKind.Storehouse)
             box.Children.Add(kit.Button("Take out of the network", Kit.Args("n-active", site, "0"), 6, y + 56, TrayWidth - 12, 24));
@@ -177,7 +183,7 @@ public sealed class FlowGrid(ManageWindow window)
     static float Links(UiNode box, Kit kit, StorehouseView view, string site, float y)
     {
         int index = 0;
-        foreach (var link in view.Network.Links.Where(l => l.From == site).Take(6))
+        foreach (var link in view.Network.Links.Where(l => l.From == site).Take(4))
         {
             string order = (++index).ToString(CultureInfo.InvariantCulture);
             box.Children.Add(kit.Label($"{order}. → {view.Node(link.To)?.Name ?? "(gone)"}", 6, y, TrayWidth - 44, 22));
@@ -275,8 +281,11 @@ public sealed class FlowGrid(ManageWindow window)
             string port = $"storage-grid-port-{_cardAt.Count}";
             _cardAt[port] = at;
             string portArgument = Kit.Args("g-port", node.Site, Card(at.Card));
-            card.Children.Add(Draggable(kit, port, "▸", portArgument, width - PortWidth, 0, PortWidth, height, kit.Keys.Button));
+            card.Children.Add(Draggable(kit, port, "▸", portArgument, width - PortWidth, 0, PortWidth, height - BoxHeight - 1, kit.Keys.Button));
         }
+
+        if (!node.Takes.Equals(ItemSet.Nothing))
+            card.Children.Add(NetworkTab.PickUpBox(kit, view, node, width - PortWidth, height - BoxHeight, PortWidth, BoxHeight, ""));
 
         return card;
     }

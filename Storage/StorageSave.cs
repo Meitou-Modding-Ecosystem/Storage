@@ -7,15 +7,16 @@ namespace Storage;
 
 /// <summary>
 /// The mod's save (docs/storage.md "Save"): per storehouse, its filter levels, its network's node settings and links, in the mod's sidecar file.
-/// Version 2: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its nodes (site, active, split,
-/// turn, column, row, then a count of grid copies and each one's column and row) and its links (from, to). Version 1 has no copies.
+/// Version 3: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its nodes (site, active, split,
+/// turn, column, row, a count of grid copies and each one's column and row, then pick up) and its links (from, to). Version 2 has no pick up
+/// (the storehouse's on, the rest off), version 1 neither that nor copies.
 /// </summary>
 public static class StorageSave
 {
     /// <summary>
     /// The format version written.
     /// </summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>
     /// Writes the storehouses' settings.
@@ -105,6 +106,8 @@ public static class StorageSave
                 w.Write(column);
                 w.Write(row);
             }
+
+            w.Write(node.PickUp);
         }
 
         w.Write(network.Links.Count);
@@ -127,6 +130,7 @@ public static class StorageSave
             var node = new NodeSettings { Active = r.ReadBoolean(), Split = (SplitMode)r.ReadByte(), Turn = r.ReadInt64(), Column = r.ReadInt32() };
             node.Row = r.ReadInt32();
             if (version >= 2) ReadCopies(r, node);
+            node.PickUp = version >= 3 ? r.ReadBoolean() : site == network.Storehouse;
             network.Load(site, node);
         }
 

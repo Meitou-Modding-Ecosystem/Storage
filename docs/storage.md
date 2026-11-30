@@ -47,6 +47,8 @@ the storehouse is in the network at first; a node joins when its box is ticked, 
 - Links ignore the game's hauling rules: they pull from any storage, and a machine or deposit (a well, a mine, a farm) also takes its own
   product back into its output slot, up to its capacity. A line of wells can pass water from well to well to a water tower.
 - A link into the storehouse follows its filters.
+- **Pick up** on a node (a box on its list row and under its card's port on the flow grid) has the haulers bring it loose items in range it
+  takes. Only the storehouse's is ticked at first; ticking one outside the network puts it in.
 
 ### Compatible storages
 
@@ -71,8 +73,10 @@ The Storehouse hauler job (task type 5100) is offered at the storehouse; at most
 with a bark). A hauler first puts away anything it still carries, then takes the best trip:
 
 1. Link trips, ranked by the storehouse filter tier of what goes into the storehouse (other targets count as Normal), link order breaking ties.
-2. Otherwise gathering into the storehouse: allowed machine outputs no link takes, and (setting **Haulers gather loose items**, on by default)
-   loose items in range with no owner or the player's; highest tier first, then nearest.
+2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
+   loose items in range with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
+   storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest
+   the hauler, then the node nearest the item.
 
 A trip carries at most 20 units and what the hauler has room for. Storage items move as they are (quality and wear kept); a machine output is
 made into items as the game's haulers make it.
@@ -90,4 +94,5 @@ by reflection. Without them (Meitou 0.24.0) a click opens the inventory at the g
 
 ## Save
 
-Each storehouse's filters, nodes (in or out, split, turn, grid cell and copies' cells) and links are saved in the mod's save data (`StorageSave`, version 2; version 1 saves read with no copies).
+Each storehouse's filters, nodes (in or out, split, turn, grid cell, copies' cells and Pick up) and links are saved in the mod's save data (`StorageSave`, version 3;
+older saves read with Pick up on the storehouse only, and version 1 saves with no copies).

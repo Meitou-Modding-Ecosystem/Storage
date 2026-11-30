@@ -120,6 +120,8 @@ public sealed class NetworkTests
         state.Network.Place("b", 3, 4);
         state.Network.AddCopy("b", 6, 1);
         state.Network.AddCopy("b", 7, 2);
+        state.Network.SetPickUp("b", true);
+        state.Network.SetPickUp(House, false);
 
         using var stream = new MemoryStream();
         StorageSave.Write(stream, [(House, state)]);
@@ -134,6 +136,9 @@ public sealed class NetworkTests
         Assert.Equal(7, a.Turn);
         Assert.Equal((3, 4), (read.Network.Node("b").Column, read.Network.Node("b").Row));
         Assert.Equal([(6, 1), (7, 2)], read.Network.Node("b").Copies);
+        Assert.True(read.Network.Node("b").PickUp);
+        Assert.False(read.Network.Node(House).PickUp);
+        Assert.False(read.Network.Node("a").PickUp);
     }
 
     [Fact]
@@ -164,6 +169,8 @@ public sealed class NetworkTests
         var b = read.Network.Node("b");
         Assert.Equal((3, 4), (b.Column, b.Row));
         Assert.Empty(b.Copies);
+        Assert.False(b.PickUp);
+        Assert.True(read.Network.PicksUp(House));
         Assert.Equal([new NetworkLink("a", "b")], read.Network.Links);
     }
 
