@@ -92,6 +92,16 @@ public sealed class FlowGrid(ManageWindow window)
     readonly Dictionary<string, (int Column, int Row)> _cellAt = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// Whether the grid highlights unlinked cards, and whether it highlights problems (full, nothing to send). Host thread.
+    /// </summary>
+    bool _showUnlinked, _showProblems;
+
+    /// <summary>
+    /// The last scan's nodes by site, for the problem checks.
+    /// </summary>
+    Dictionary<string, NodeView> _nodes = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// The last frame's cards, each node's own first.
     /// </summary>
     List<GridCard> _cards = [];
@@ -103,6 +113,7 @@ public sealed class FlowGrid(ManageWindow window)
     {
         var sites = view.Nodes.Where(n => view.Network.IsActive(n.Site)).Select(n => n.Site).ToList();
         _cards = GridLayout.Cards(view.Network, sites);
+        _nodes = view.Nodes.ToDictionary(n => n.Site, StringComparer.Ordinal);
         KeepPlaces(view);
         _cardAt.Clear();
         _cellAt.Clear();
@@ -162,6 +173,7 @@ public sealed class FlowGrid(ManageWindow window)
         {
             box.Children.Add(kit.Label("Click a card to see it here.", 6, 4, TrayWidth - 12, 22, kit.Keys.Hint));
             NetworkTab.Haulers(box, kit, view, 32, TrayWidth);
+            Highlights(box, kit, height - 30);
             return;
         }
 
@@ -180,6 +192,21 @@ public sealed class FlowGrid(ManageWindow window)
         Copies(box, kit, view, site, y + 28);
         if (node.Kind != NodeKind.Storehouse)
             box.Children.Add(kit.Button("Take out of the network", Kit.Args("n-active", site, "0"), 6, y + 56, TrayWidth - 12, 24));
+        Highlights(box, kit, y + 84);
+        if (GridProblems.Of(view.Network, _nodes, site) is var problem and not GridProblem.None)
+            box.Children.Add(kit.Label(GridProblems.Describe(problem), 6, y + 112, TrayWidth - 12, 20, kit.Keys.Bad));
+    }
+
+    /// <summary>
+    /// The highlight toggles: Unlinked (cards with no wire in or out) and Problems (full in red, nothing to send in amber), lit while on.
+    /// </summary>
+    void Highlights(UiNode box, Kit kit, float y)
+    {
+        float half = (TrayWidth - 16) / 2;
+        box.Children.Add(kit.Button(_showUnlinked ? "☑ Unlinked" : "☐ Unlinked", Kit.Args("g-show", "unlinked"), 6, y, half, 24,
+            style: _showUnlinked ? kit.Keys.TabOn : null));
+        box.Children.Add(kit.Button(_showProblems ? "☑ Problems" : "☐ Problems", Kit.Args("g-show", "problems"), 10 + half, y, half, 24,
+            style: _showProblems ? kit.Keys.TabOn : null));
     }
 
     /// <summary>
@@ -311,7 +338,7 @@ public sealed class FlowGrid(ManageWindow window)
         float width = CellWidth - Inset * 2, height = CellHeight - Inset * 2;
         string argument = Kit.Args("g-card", node.Site, Card(at.Card));
         var card = Draggable(kit, id, "", argument, at.Column * CellWidth + Inset, at.Row * CellHeight + Inset, width, height,
-            lit ? kit.Keys.CardOn : kit.Keys.Card);
+            lit ? kit.Keys.CardOn : Highlight(kit, view, node.Site));
         card.Children.Add(kit.Label(node.Name, 3, 1, width - PortWidth - 4, 20));
         card.Children.Add(kit.Label(GridLayout.CardLine(at.Card, Kind(node)), 3, 20, width - PortWidth - 4, 18, kit.Keys.Hint));
         if (!node.Gives.Equals(ItemSet.Nothing))
@@ -330,6 +357,25 @@ public sealed class FlowGrid(ManageWindow window)
             card.Children.Add(kit.Box(0, height - UnderlineHeight, width, UnderlineHeight, kit.Keys.PickUpLine));
 
         return card;
+    }
+
+    /// <summary>
+    /// A card's style while the highlights are on: red for full, amber for nothing to send (Problems), grey-violet for unlinked (Unlinked, or
+    /// Problems), else the plain card.
+    /// </summary>
+    string Highlight(Kit kit, StorehouseView view, string site)
+    {
+        if (_showProblems)
+        {
+            switch (GridProblems.Of(view.Network, _nodes, site))
+            {
+                case GridProblem.Full: return kit.Keys.CardBad;
+                case GridProblem.NothingToSend: return kit.Keys.CardWarn;
+                case GridProblem.Unlinked: return kit.Keys.CardLoose;
+            }
+        }
+
+        return _showUnlinked && GridProblems.IsUnlinked(view.Network, site) ? kit.Keys.CardLoose : kit.Keys.Card;
     }
 
     /// <summary>
@@ -362,6 +408,12 @@ public sealed class FlowGrid(ManageWindow window)
     public bool Handle(string[] parts, UiActionContext action, StorehouseView view)
     {
         if (parts[0] == "g-copy") return AddCopy(view, parts[1]);
+        if (parts[0] == "g-show")
+        {
+            if (parts[1] == "unlinked") _showUnlinked = !_showUnlinked;
+            else _showProblems = !_showProblems;
+            return true;
+        }
         if (parts[0] == "g-uncopy") return RemoveCopy(view, parts[1], CardOf(parts));
 
         var kind = parts[0] switch { "g-card" => DragKind.Move, "g-port" => DragKind.Link, "g-add" => DragKind.Add, _ => DragKind.None };
