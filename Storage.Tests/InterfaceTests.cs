@@ -130,6 +130,43 @@ public sealed class InterfaceTests
         for (int i = 1; i < segments.Count; i++) Assert.True(Touch(segments[i - 1], segments[i]), $"Segment {i} joins the one before.");
     }
 
+    [Theory]
+    [InlineData(0, 0, 3, 2)]
+    [InlineData(4, 3, 1, 0)]
+    [InlineData(2, 2, 1, 2)]
+    public void A_wire_with_wide_side_gaps_keeps_off_the_cards(int c1, int r1, int c2, int r2)
+    {
+        const float w = 104, h = 52, insetX = 15, insetY = 5, thick = 2;
+        var segments = GridLayout.Route((c1, r1), (c2, r2), w, h, insetX, insetY, thick);
+
+        Assert.True(Covers(segments[0], new Vector2(c1 * w + w - insetX, r1 * h + h / 2)), "The wire starts at the source's right side.");
+        Assert.True(Covers(segments[^1], new Vector2(c2 * w + insetX, r2 * h + h / 2)), "The wire ends at the target's left side.");
+        if (c2 > c1 || r2 == r1) return;
+
+        var along = segments[2];
+        Assert.InRange(along.Top + thick / 2, r2 * h, r2 * h + insetY);
+        Assert.InRange(along.Left, c2 * w, c2 * w + insetX);
+    }
+
+    [Theory]
+    [InlineData(0, 17, 23, "Step 17 of 23")]
+    [InlineData(2, 17, 23, "Copy 2 · step 17 of 23")]
+    [InlineData(0, 0, 23, "Sends nothing yet")]
+    [InlineData(1, 0, 23, "Copy 1 · sends nothing yet")]
+    public void The_details_step_line_is_short(int card, int step, int steps, string line)
+    {
+        Assert.Equal(line, GridLayout.StepLine(card, step, steps));
+        Assert.True(line.Length <= 26, "It fits the details box.");
+    }
+
+    [Fact]
+    public void A_link_row_shows_its_wire_number()
+    {
+        Assert.Equal("17 → Soap Shelf", GridLayout.LinkRow(17, 1, 1, "Soap Shelf"));
+        Assert.Equal("15.2 → Soap Shelf", GridLayout.LinkRow(15, 2, 2, "Soap Shelf"));
+        Assert.Equal("→ Soap Shelf", GridLayout.LinkRow(0, 1, 1, "Soap Shelf"));
+    }
+
     [Fact]
     public void Only_the_rows_in_view_are_made()
     {

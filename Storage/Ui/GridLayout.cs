@@ -123,20 +123,26 @@ public static class GridLayout
     /// left side, along the gaps between the cards when the target is not further right; <paramref name="thickness"/> pixels wide.
     /// </summary>
     public static List<WireSegment> Route((int Column, int Row) from, (int Column, int Row) to, float cellWidth, float cellHeight, float inset,
-        float thickness)
+        float thickness) => Route(from, to, cellWidth, cellHeight, inset, inset, thickness);
+
+    /// <summary>
+    /// A wire's segments with cards set in <paramref name="insetX"/> from their cell's sides and <paramref name="insetY"/> from its top and bottom.
+    /// </summary>
+    public static List<WireSegment> Route((int Column, int Row) from, (int Column, int Row) to, float cellWidth, float cellHeight, float insetX,
+        float insetY, float thickness)
     {
-        float x1 = from.Column * cellWidth + cellWidth - inset, y1 = from.Row * cellHeight + cellHeight / 2;
-        float x2 = to.Column * cellWidth + inset, y2 = to.Row * cellHeight + cellHeight / 2;
+        float x1 = from.Column * cellWidth + cellWidth - insetX, y1 = from.Row * cellHeight + cellHeight / 2;
+        float x2 = to.Column * cellWidth + insetX, y2 = to.Row * cellHeight + cellHeight / 2;
         if (to.Column > from.Column)
         {
-            float middle = (to.Column * cellWidth + inset + from.Column * cellWidth + cellWidth - inset) / 2;
+            float middle = (x2 + x1) / 2;
             return Path(thickness, (x1, y1), (middle, y1), (middle, y2), (x2, y2));
         }
 
         // Back or in the same column: out right into the gap, along the row gap above the target (below the source when it is in the same row),
         // then left of the target and in.
-        float outX = x1 + inset / 2, inX = x2 - inset / 2;
-        float gapY = to.Row != from.Row ? to.Row * cellHeight + inset / 2 : from.Row * cellHeight + cellHeight - inset / 2;
+        float outX = x1 + insetX / 2, inX = x2 - insetX / 2;
+        float gapY = to.Row != from.Row ? to.Row * cellHeight + insetY / 2 : from.Row * cellHeight + cellHeight - insetY / 2;
         return Path(thickness, (x1, y1), (outX, y1), (outX, gapY), (inX, gapY), (inX, y2), (x2, y2));
     }
 
@@ -179,6 +185,24 @@ public static class GridLayout
         string own = step.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return links > 1 ? $"{own}.{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : own;
     }
+
+    /// <summary>
+    /// The picked card's place in the grid's order, short enough for the details box: "Step 17 of 23", "Copy 2 · step 17 of 23", "Sends nothing yet".
+    /// </summary>
+    public static string StepLine(int card, int step, int steps)
+    {
+        if (step <= 0) return card > 0 ? $"Copy {card} · sends nothing yet" : "Sends nothing yet";
+
+        string place = $"step {step} of {steps}";
+        return card > 0 ? $"Copy {card} · {place}" : "S" + place[1..];
+    }
+
+    /// <summary>
+    /// A link's row in the details box: its wire label (the number on the grid) and its target, "17.1 → Soap Shelf"; no number while the card has
+    /// no step.
+    /// </summary>
+    public static string LinkRow(int step, int index, int links, string target) =>
+        step > 0 ? $"{WireLabel(step, index, links)} → {target}" : $"→ {target}";
 
     /// <summary>
     /// A card's second line: Copy N on a copy, then the node's kind. Plain text only: the game's font has no ⧉.

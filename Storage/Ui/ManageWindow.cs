@@ -52,7 +52,7 @@ public sealed class ManageWindow
     /// <summary>
     /// The window's size, pixels.
     /// </summary>
-    public const float Width = 1100, Height = 680;
+    public const float Width = 1340, Height = 680;
 
     /// <summary>
     /// Where the tabs' body starts below the window's top, and the margin around it.
