@@ -81,6 +81,52 @@ public static class HaulerJobs
     }
 
     /// <summary>
+    /// Turns the game's Hauling to job on a storehouse (what Shift and a right-click on a storage give) into the storehouse hauler job, while the
+    /// storehouse has fewer than <see cref="MaxHaulers"/>; past that, or when the character already holds it, the Hauling to job is only dropped.
+    /// </summary>
+    public static void TakeShiftJobs(World world, Func<string, bool> isStorehouse)
+    {
+        var table = world.Characters;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (table.Cold(slot) is not { IsPlayer: true, Jobs: { Count: > 0 } jobs } cold || !table.Next[slot].Alive) continue;
+
+            foreach (var (k, site) in HaulingToStorehouses(jobs, isStorehouse).ToList())
+            {
+                RemoveAt(world, slot, cold, k);
+                Give(world, slot, cold, site);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The Hauling to jobs of a job list that are on a storehouse, last first (so removing each leaves the earlier indices as they were).
+    /// </summary>
+    public static IEnumerable<(int Index, string Site)> HaulingToStorehouses(IReadOnlyList<PermaJob> jobs, Func<string, bool> isStorehouse)
+    {
+        for (int k = jobs.Count - 1; k >= 0; k--)
+            if (jobs[k] is { Type: TaskType.OperateStorage, Site: { } site } && isStorehouse(site)) yield return (k, site);
+    }
+
+    /// <summary>
+    /// Gives a character the job at a storehouse in place of the Hauling to job just dropped, unless it holds it or the storehouse is full.
+    /// </summary>
+    static void Give(World world, int slot, CharacterCold cold, string site)
+    {
+        if (cold.Jobs.Any(j => j.Type == Type && j.Site == site)) return;
+
+        if (HoldersAt(world, site).Count >= MaxHaulers)
+        {
+            world.Bark(world.Characters.IdOf(slot), FullBark);
+            return;
+        }
+
+        cold.Jobs.Add(new PermaJob(Type, site));
+        cold.Orders |= Meitou.Simulation.Player.CharacterOrders.Jobs;
+        DecisionSystem.Request(cold);
+    }
+
+    /// <summary>
     /// Keeps every storehouse at <see cref="MaxHaulers"/>: past that (the right-click offer gives the job to the whole selection), the job is taken
     /// from the characters in the higher slots, who say why.
     /// </summary>
@@ -112,14 +158,20 @@ public static class HaulerJobs
 
         for (int k = cold.Jobs.Count - 1; k >= 0; k--)
         {
-            if (cold.Jobs[k].Type != Type || cold.Jobs[k].Site != site) continue;
-
-            if (cold.Running is { Source: TaskSource.Job } run && run.Job == k) TaskStart.Stand(world.Characters, slot);
-            cold.Jobs.RemoveAt(k);
-            if (cold.Running is { Source: TaskSource.Job, Job: >= 0 } held && held.Job > k) cold.Running = held with { Job = held.Job - 1 };
+            if (cold.Jobs[k].Type == Type && cold.Jobs[k].Site == site) RemoveAt(world, slot, cold, k);
         }
 
         world.Bark(world.Characters.IdOf(slot), FullBark);
         DecisionSystem.Request(cold);
+    }
+
+    /// <summary>
+    /// Removes a character's job <paramref name="k"/>; the running job's index follows, as the jobs panel's X does.
+    /// </summary>
+    static void RemoveAt(World world, int slot, CharacterCold cold, int k)
+    {
+        if (cold.Running is { Source: TaskSource.Job } run && run.Job == k) TaskStart.Stand(world.Characters, slot);
+        cold.Jobs.RemoveAt(k);
+        if (cold.Running is { Source: TaskSource.Job, Job: >= 0 } held && held.Job > k) cold.Running = held with { Job = held.Job - 1 };
     }
 }

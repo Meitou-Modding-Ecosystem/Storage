@@ -189,6 +189,7 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     {
         if (world.Tick % StepEveryTicks != 0) return;
 
+        HaulerJobs.TakeShiftJobs(world, site => IsStorehouse(world, site));
         bool scan = world.Tick % ScanEveryTicks == 0;
         if (scan) Check(world);
         else ScanAsked(world);
