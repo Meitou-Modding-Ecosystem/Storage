@@ -83,6 +83,16 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     readonly SortedDictionary<CharacterId, SortedDictionary<string, FcsRecordType>> _carried = new(Comparer<CharacterId>.Create(Compare));
 
     /// <summary>
+    /// The lasting id of each hauler that carries something for its job, given as it picks up, so the save can name it.
+    /// </summary>
+    readonly Dictionary<CharacterId, LastingId> _lasting = [];
+
+    /// <summary>
+    /// Carried records read from a save, by lasting id, waiting for their hauler to be found in the world.
+    /// </summary>
+    readonly List<CarriedRecord> _loaded = [];
+
+    /// <summary>
     /// The errands under way, for the debug row and the window.
     /// </summary>
     public int Busy => _errands.Count;
@@ -167,28 +177,56 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     {
         if (plans(world, storehouse) is not { } input || world.Characters.Cold(slot)?.Inventory is not { } carried) return null;
 
-        return PutAway(input, carried, Carried(world.Characters.IdOf(slot))) ?? HaulPlanner.Plan(input, world.Characters.Next[slot].Position, HaulPlanner.MaxUnits);
+        var at = world.Characters.Next[slot].Position;
+        var left = Carried(world.Characters.IdOf(slot)).Select(r => (r.Key, r.Value, Carrying.Count(carried, r.Key)));
+        return PutAway(input, at, left) ?? HaulPlanner.Plan(input, at, HaulPlanner.MaxUnits);
     }
 
     /// <summary>
-    /// A trip that puts the units of the storehouse's filter-allowed records the hauler carries (left over from an earlier trip) into the
-    /// storehouse; null when it carries none or the storehouse has no room.
+    /// The site of a ditch drop: no building, so the units go on the ground where the hauler stands at the storehouse.
     /// </summary>
-    static Trip? PutAway(PlanInput input, Meitou.Simulation.Items.Inventory carried, IEnumerable<KeyValuePair<string, FcsRecordType>> records)
+    public const string Ground = "";
+
+    /// <summary>
+    /// A trip that takes the units the hauler still carries for its job (left over from an earlier trip, when a target took fewer than planned):
+    /// into the storehouse while it takes them, else into the network's node nearest the hauler that takes them, else into the nearest storage or
+    /// machine in range that does (as the game's Ditch resources looks for a storage), else onto the ground at the storehouse, so a hauler never
+    /// stays loaded; null when it carries none.
+    /// </summary>
+    public static Trip? PutAway(PlanInput input, Vector3 at, IEnumerable<(string Record, FcsRecordType Type, int Count)> carried)
     {
         if (!input.Nodes.TryGetValue(input.Network.Storehouse, out var storehouse)) return null;
 
-        foreach (var (record, type) in records)
+        var here = new PickPlace(PickKind.Node, "", 0, storehouse.Position);
+        foreach (var (record, type, count) in carried)
         {
-            int count = Carrying.Count(carried, record);
-            int room = storehouse.RoomFor(record, type);
-            if (count <= 0 || room <= 0) continue;
+            if (count <= 0) continue;
 
-            var here = new PickPlace(PickKind.Node, "", 0, storehouse.Position);
-            return new Trip(here, record, type, Math.Min(count, room), [new Drop(storehouse.Site, Math.Min(count, room))]);
+            var (target, room) = LeftoverTarget(input, storehouse, at, record, type);
+            int units = target is null ? count : Math.Min(count, room);
+            return new Trip(here with { Position = target?.Position ?? storehouse.Position }, record, type, units,
+                [new Drop(target?.Site ?? Ground, units)]);
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Where leftover units of a record go: the storehouse while it has room, else the network's node with room nearest the hauler, else
+    /// any in range; null for none.
+    /// </summary>
+    static (NodeView? Target, int Room) LeftoverTarget(PlanInput input, NodeView storehouse, Vector3 at, string record, FcsRecordType type)
+    {
+        int room = storehouse.RoomFor(record, type);
+        if (room > 0) return (storehouse, room);
+
+        var nearest = input.Nodes.Values
+            .Where(n => n.Site != storehouse.Site && n.RoomFor(record, type) > 0)
+            .OrderBy(n => input.Network.IsActive(n.Site) ? 0 : 1)
+            .ThenBy(n => Vector3.DistanceSquared(n.Position, at))
+            .ThenBy(n => n.Site, StringComparer.Ordinal)
+            .FirstOrDefault();
+        return nearest is null ? (null, 0) : (nearest, nearest.RoomFor(record, type));
     }
 
     #endregion
@@ -200,6 +238,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     /// </summary>
     public void Step(World world)
     {
+        Restore(world);
         Tidy(world);
         foreach (var (who, errand) in _errands.ToList())
         {
@@ -267,7 +306,9 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         if (picked <= 0) return false;
 
         errand.Trip = trip.Cut(picked);
-        Note(world.Characters.IdOf(slot), trip.Record, trip.Type);
+        var who = world.Characters.IdOf(slot);
+        Note(who, trip.Record, trip.Type);
+        _lasting[who] = world.LastingIds.GetOrGive(who);
 
         return true;
     }
@@ -281,7 +322,8 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         if (world.Characters.Cold(slot)?.Inventory is not { } carried) return false;
 
         int planned = errand.Trip.Drops.Where(d => d.Target == target).Sum(d => d.Count);
-        Carrying.Put(world, carried, target, errand.Trip.Record, planned);
+        if (target == Ground) Carrying.Ditch(world, carried, errand.Trip.Record, world.Characters.Next[slot].Position);
+        else Carrying.Put(world, carried, target, errand.Trip.Record, planned);
         if (Carrying.Count(carried, errand.Trip.Record) == 0) Forget(world.Characters.IdOf(slot), errand.Trip.Record);
 
         return true;
@@ -349,7 +391,10 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         if (!_carried.TryGetValue(who, out var records)) return;
 
         records.Remove(record);
-        if (records.Count == 0) _carried.Remove(who);
+        if (records.Count > 0) return;
+
+        _carried.Remove(who);
+        _lasting.Remove(who);
     }
 
     /// <summary>
@@ -362,6 +407,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
             if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot)?.Inventory is not { } inventory)
             {
                 _carried.Remove(who);
+                _lasting.Remove(who);
                 continue;
             }
 
@@ -389,6 +435,43 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         {
             hasher.Add(who);
             foreach (string record in records.Keys) hasher.Add(Rng.StableHash(record));
+        }
+    }
+
+    /// <summary>
+    /// What the haulers carry for their job, by lasting id, for the save.
+    /// </summary>
+    public List<CarriedRecord> CarriedForSave() =>
+        _carried
+            .Where(c => _lasting.TryGetValue(c.Key, out var id) && !id.IsNone)
+            .SelectMany(c => c.Value.Select(r => new CarriedRecord(_lasting[c.Key].Value, r.Key, r.Value)))
+            .Concat(_loaded)
+            .ToList();
+
+    /// <summary>
+    /// Takes the carried records a save read, put back on their haulers as each is found in the world.
+    /// </summary>
+    public void Load(IEnumerable<CarriedRecord> carried)
+    {
+        _loaded.Clear();
+        _loaded.AddRange(carried);
+    }
+
+    /// <summary>
+    /// Puts the loaded carried records back on the haulers the world has now.
+    /// </summary>
+    void Restore(World world)
+    {
+        if (_loaded.Count == 0) return;
+
+        foreach (var entry in _loaded.ToList())
+        {
+            var who = world.LastingIds.Find(new LastingId(entry.Lasting));
+            if (who.IsNone) continue;
+
+            Note(who, entry.Record, entry.Type);
+            _lasting[who] = new LastingId(entry.Lasting);
+            _loaded.Remove(entry);
         }
     }
 

@@ -354,12 +354,15 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
         Haulers.Hash(ref hasher);
     }
 
-    public void Write(Stream stream) => StorageSave.Write(stream, _storehouses.Values.Select(s => (s.Network.Storehouse, s)));
+    public void Write(Stream stream) =>
+        StorageSave.Write(stream, _storehouses.Values.Select(s => (s.Network.Storehouse, s)), Haulers.CarriedForSave());
 
     public void Read(Stream stream)
     {
         _storehouses.Clear();
-        foreach (var state in StorageSave.Read(stream)) _storehouses[state.Network.Storehouse] = state;
+        var states = StorageSave.Read(stream, out var carried);
+        foreach (var state in states) _storehouses[state.Network.Storehouse] = state;
+        Haulers.Load(carried);
     }
 
     #endregion
