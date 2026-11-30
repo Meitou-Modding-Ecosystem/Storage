@@ -115,11 +115,22 @@ public sealed class NetworkTab : IWindowTab
     /// </summary>
     public static UiNode PickUpBox(Kit kit, StorehouseView view, NodeView node, float left, float top, float width, float height, string caption)
     {
-        bool on = view.Network.Nodes.GetValueOrDefault(node.Site)?.PickUp ?? node.Kind == NodeKind.Storehouse;
+        bool on = PickUpTicked(view.Network, node);
         string box = on ? "☑" : "☐";
         string label = caption.Length > 0 ? $"{box} {caption}" : box;
         return kit.Button(label, Kit.Args("n-pickup", node.Site, on ? "0" : "1"), left, top, width, height, !node.Takes.Equals(ItemSet.Nothing));
     }
+
+    /// <summary>
+    /// Whether a node's Pick up loose items box is ticked (the storehouse's is at first).
+    /// </summary>
+    public static bool PickUpTicked(HaulingNetwork network, NodeView node) =>
+        network.Nodes.GetValueOrDefault(node.Site)?.PickUp ?? node.Kind == NodeKind.Storehouse;
+
+    /// <summary>
+    /// Whether a node's card gets the red Pick up underline: its box ticked and the node takes something.
+    /// </summary>
+    public static bool PickUpUnderline(HaulingNetwork network, NodeView node) => PickUpTicked(network, node) && !node.Takes.Equals(ItemSet.Nothing);
 
     /// <summary>
     /// The haulers and what each is doing, from <paramref name="top"/> in <paramref name="box"/>; the next free line's top.
