@@ -46,7 +46,9 @@ it, or when its Pick up box is ticked.
 - **Grid order:** haulers work the grid like a page, top row first, left to right, then the next row down, one step per card that sends
   something, and after the last start again at the top (`HaulingNetwork.SendingOrder`, `Cursor`: the card last served, set when a hauler picks
   up). So to share a storage's goods between places in turn (A, B, C...), copy its card and link each copy to a different place: each copy is a
-  step of its own.
+  step of its own. The toolbar's **Order** toggle chooses how trips start: **whole grid in turn** (default) goes on from the card after the
+  one last served, so every card has had a turn before any comes up again; **top left first** starts every trip at the first card, so the
+  first card with something to carry always goes first (`FlowOrder`).
 - Links ignore the game's hauling rules: they pull from any storage, and a machine or deposit (a well, a mine, a farm) also takes its own
   product back into its output slot, up to its capacity. A line of wells can pass water from well to well to a water tower.
 - A link into the storehouse follows its filters.
@@ -79,8 +81,9 @@ each link to a copy of one wheatstraw storage beside them. A link from a copy le
 The Storehouse hauler job (task type 5100) is offered at the storehouse; at most three people hold it per storehouse (the fourth is refused
 with a bark). A hauler first puts away anything it still carries, then takes the best trip:
 
-1. Link trips, ranked by the storehouse filter tier of what goes into the storehouse (other targets count as Normal); ties go to the next card
-   in the grid order after the one last served, round again.
+1. Link trips: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
+   that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
+   gone when the hauler got there has still had its turn.
 2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
    loose items in range with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
    storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest
@@ -103,5 +106,5 @@ by reflection. Without them (Meitou 0.24.0) a click opens the inventory at the g
 ## Save
 
 Each storehouse's filters, its network's cursor, nodes (in or out, grid cell, copies' cells and Pick up) and links (with the card each leaves)
-are saved in the mod's save data (`StorageSave`, version 4). Older saves read with each link on its source's own card and their split and turn
+are saved in the mod's save data (`StorageSave`, version 5, with the network's order; version 4 reads as whole grid in turn). Versions before 4 read with each link on its source's own card and their split and turn
 dropped; version 2 with Pick up on the storehouse only, and version 1 with no copies.

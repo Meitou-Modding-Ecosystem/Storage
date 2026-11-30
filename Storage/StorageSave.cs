@@ -7,7 +7,8 @@ namespace Storage;
 
 /// <summary>
 /// The mod's save (docs/storage.md "Save"): per storehouse, its filter levels, its network's node settings and links, in the mod's sidecar file.
-/// Version 4: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its network's cursor, its nodes
+/// Version 5: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its network's cursor and order (a
+/// byte; version 4 has none: whole grid), its nodes
 /// (site, active, column, row, a count of grid copies and each one's column and row, then pick up) and its links (from, to, card). Versions 1 to
 /// 3 have no cursor or link card (the own card's) and a split byte and a turn after active, both dropped; version 2 has no pick up (the
 /// storehouse's on, the rest off), version 1 neither that nor copies.
@@ -17,7 +18,7 @@ public static class StorageSave
     /// <summary>
     /// The format version written.
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>
     /// Writes the storehouses' settings.
@@ -93,6 +94,7 @@ public static class StorageSave
     static void WriteNetwork(BinaryWriter w, HaulingNetwork network)
     {
         w.Write(network.Cursor);
+        w.Write((byte)network.Order);
         w.Write(network.Nodes.Count);
         foreach (var (site, node) in network.Nodes)
         {
@@ -125,6 +127,7 @@ public static class StorageSave
     static void ReadNetwork(BinaryReader r, HaulingNetwork network, int version)
     {
         if (version >= 4) network.Cursor = r.ReadInt32();
+        if (version >= 5) network.Order = (FlowOrder)r.ReadByte();
         int nodes = r.ReadInt32();
         for (int k = 0; k < nodes; k++)
         {

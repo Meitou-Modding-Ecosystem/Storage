@@ -16,6 +16,11 @@ public sealed record SetFilterCommand(string Storehouse, FilterScope Scope, stri
 public sealed record SetNodeActiveCommand(string Storehouse, string Node, bool Active) : SimCommand;
 
 /// <summary>
+/// Sets how a storehouse's haulers go through its flow grid.
+/// </summary>
+public sealed record SetFlowOrderCommand(string Storehouse, FlowOrder Order) : SimCommand;
+
+/// <summary>
 /// Ticks or clears a node's Pick up loose items box: the storehouse's haulers bring loose items it takes to it.
 /// </summary>
 public sealed record SetPickUpCommand(string Storehouse, string Node, bool PickUp) : SimCommand;
