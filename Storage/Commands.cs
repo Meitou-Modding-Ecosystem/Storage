@@ -21,6 +21,11 @@ public sealed record SetNodeActiveCommand(string Storehouse, string Node, bool A
 public sealed record SetSplitCommand(string Storehouse, string Node, SplitMode Split) : SimCommand;
 
 /// <summary>
+/// Ticks or clears a node's Pick up loose items box: the storehouse's haulers bring loose items it takes to it.
+/// </summary>
+public sealed record SetPickUpCommand(string Storehouse, string Node, bool PickUp) : SimCommand;
+
+/// <summary>
 /// Places a node's card on a storehouse's network grid: <see cref="Card"/> 0 is the node's own, 1 and up its copies.
 /// </summary>
 public sealed record PlaceNodeCommand(string Storehouse, string Node, int Column, int Row, int Card = 0) : SimCommand;

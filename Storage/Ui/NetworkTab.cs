@@ -127,8 +127,10 @@ public sealed class NetworkTab : IWindowTab
         var row = kit.Box(0, top, width, RowHeight - 2, active ? kit.Keys.RowOn : kit.Keys.Row);
         bool house = node.Kind == NodeKind.Storehouse;
         row.Children.Add(kit.Button(active ? "☑" : "☐", Kit.Args("n-active", node.Site, active ? "0" : "1"), 2, 2, 24, 22, !house));
-        row.Children.Add(kit.Label(node.Name, 32, 0, width * 0.36f, RowHeight - 2));
-        row.Children.Add(kit.Label(Describe(node), width * 0.36f + 36, 0, width * 0.3f, RowHeight - 2, kit.Keys.Hint));
+        float text = width - 370 - 36;
+        row.Children.Add(kit.Label(node.Name, 32, 0, text * 0.58f, RowHeight - 2));
+        row.Children.Add(kit.Label(Describe(node), 36 + text * 0.58f, 0, text * 0.42f, RowHeight - 2, kit.Keys.Hint));
+        row.Children.Add(PickUpBox(kit, view, node, width - 366, 2, 112, 22, "Pick up"));
         row.Children.Add(kit.Button(_dropFor == node.Site ? "Send to ▴" : "Send to ▾", Kit.Args("n-drop", node.Site), width - 250, 2, 110, 22,
             !node.Gives.Equals(ItemSet.Nothing)));
         var split = view.Network.Nodes.GetValueOrDefault(node.Site)?.Split ?? SplitMode.InOrder;
@@ -137,6 +139,18 @@ public sealed class NetworkTab : IWindowTab
         row.Children.Add(kit.Button(caption, Kit.Args("n-split", node.Site, next), width - 134, 2, 130, 22,
             view.Network.Links.Count(l => l.From == node.Site) > 1));
         return row;
+    }
+
+    /// <summary>
+    /// A node's Pick up loose items box, captioned <paramref name="caption"/>: ticked, haulers bring it the loose items in range it takes. Off for a
+    /// node that takes nothing.
+    /// </summary>
+    public static UiNode PickUpBox(Kit kit, StorehouseView view, NodeView node, float left, float top, float width, float height, string caption)
+    {
+        bool on = view.Network.Nodes.GetValueOrDefault(node.Site)?.PickUp ?? node.Kind == NodeKind.Storehouse;
+        string box = on ? "☑" : "☐";
+        string label = caption.Length > 0 ? $"{box} {caption}" : box;
+        return kit.Button(label, Kit.Args("n-pickup", node.Site, on ? "0" : "1"), left, top, width, height, !node.Takes.Equals(ItemSet.Nothing));
     }
 
     /// <summary>
@@ -254,7 +268,8 @@ public sealed class NetworkTab : IWindowTab
         "Only this storehouse is in the network at first.",
         "Send to links a node to another that takes what it sends.",
         "Haulers follow links first, a link's order breaking ties,",
-        "then bring allowed items in range here, highest tier first.",
+        "then bring finished goods here and loose items in range",
+        "to each storage whose Pick up box is ticked (this one at first).",
         "A link moves only what the source holds and the target takes;",
         "a machine or deposit also takes its own product back.",
         "Odd / even sends every other unit down each link in turn.",
@@ -275,6 +290,7 @@ public sealed class NetworkTab : IWindowTab
             case "n-assign": _window.Send(new AssignHaulersCommand(house) { Tick = 0 }); return true;
             case "n-active": _window.Send(new SetNodeActiveCommand(house, parts[1], parts[2] == "1") { Tick = 0 }); return true;
             case "n-drop": ToggleDrop(parts[1]); return true;
+            case "n-pickup": SetPickUp(view, parts[1], parts[2] == "1"); return true;
             case "n-dropsearch": _dropSearch = action.Text.Trim(); _window.ScrollTop(DropId); return true;
             case "n-link": _window.Send(new LinkCommand(house, parts[1], parts[2], true) { Tick = 0 }); return true;
             case "n-unlink": _window.Send(new LinkCommand(house, parts[1], parts[2], false) { Tick = 0 }); return true;
@@ -287,6 +303,22 @@ public sealed class NetworkTab : IWindowTab
         }
 
         return _grid.Handle(parts, action, view);
+    }
+
+    /// <summary>
+    /// Ticks or clears a node's Pick up loose items box; ticking one outside the network puts it in, since only the network's nodes are served.
+    /// </summary>
+    void SetPickUp(StorehouseView view, string site, bool pickUp)
+    {
+        string house = view.Site;
+        if (pickUp && !view.Network.IsActive(site)) _window.Send(new SetNodeActiveCommand(house, site, true) { Tick = 0 });
+
+        _window.Send(new SetPickUpCommand(house, site, pickUp) { Tick = 0 });
+        if (!pickUp) return;
+
+        string name = view.Node(site)?.Name ?? site;
+        string note = StorageSettings.Current.GatherGround ? "" : " (turn on Haulers gather loose items in the mod settings first)";
+        _window.Tell($"Haulers will bring loose items in range that {name} takes{note}.");
     }
 
     /// <summary>

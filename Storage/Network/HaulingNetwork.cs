@@ -63,11 +63,17 @@ public sealed class NodeSettings
     public List<(int Column, int Row)> Copies { get; } = [];
 
     /// <summary>
+    /// Whether the storehouse's haulers pick up loose items lying in range that the node takes and bring them to it (the storehouse's own is on at
+    /// first, every other node's off).
+    /// </summary>
+    public bool PickUp { get; set; }
+
+    /// <summary>
     /// A copy.
     /// </summary>
     public NodeSettings Copy()
     {
-        var copy = new NodeSettings { Active = Active, Split = Split, Turn = Turn, Column = Column, Row = Row };
+        var copy = new NodeSettings { Active = Active, Split = Split, Turn = Turn, Column = Column, Row = Row, PickUp = PickUp };
         copy.Copies.AddRange(Copies);
         return copy;
     }
@@ -127,7 +133,7 @@ public sealed class HaulingNetwork(string storehouse)
     {
         if (_nodes.TryGetValue(site, out var settings)) return settings;
 
-        settings = new NodeSettings { Active = site == Storehouse };
+        settings = new NodeSettings { Active = site == Storehouse, PickUp = site == Storehouse };
         _nodes[site] = settings;
         return settings;
     }
@@ -136,6 +142,21 @@ public sealed class HaulingNetwork(string storehouse)
     /// Whether a node is in the network.
     /// </summary>
     public bool IsActive(string site) => site == Storehouse || _nodes.TryGetValue(site, out var n) && n.Active;
+
+    /// <summary>
+    /// Whether haulers pick up loose items for a node: its box ticked and the node in the network.
+    /// </summary>
+    public bool PicksUp(string site) => IsActive(site) && (_nodes.TryGetValue(site, out var n) ? n.PickUp : site == Storehouse);
+
+    /// <summary>
+    /// The nodes haulers pick up loose items for, in site order.
+    /// </summary>
+    public IEnumerable<string> PickUpNodes => _nodes.Keys.Append(Storehouse).Distinct().Where(PicksUp).Order(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Ticks or clears a node's Pick up loose items box.
+    /// </summary>
+    public void SetPickUp(string site, bool pickUp) => Node(site).PickUp = pickUp;
 
     /// <summary>
     /// Puts a node in or out of the network; the storehouse stays in. Taking a node out keeps its links (they wait until it is back).
@@ -275,6 +296,7 @@ public sealed class HaulingNetwork(string storehouse)
             hasher.Add(node.Turn);
             hasher.Add(node.Column);
             hasher.Add(node.Row);
+            hasher.Add(node.PickUp);
             hasher.Add(node.Copies.Count);
             foreach (var (column, row) in node.Copies)
             {
