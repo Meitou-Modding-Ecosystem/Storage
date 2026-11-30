@@ -71,6 +71,8 @@ card shows what it holds, its step and the links it sends, Pick up, Add a copy a
 the haulers and what each is doing. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
 Assign selected.
 
+**Highlights:** two toggles at the foot of the details box (under Take out of the network) colour the cards. **Unlinked** shades every card with no wire in or out grey-violet. **Problems** shades a card red when links bring it things but it has no room for any of what their sources hold now (full), amber when it sends down links but holds nothing their targets take (nothing to send), and grey-violet when it has no wire and Pick up is off (`GridProblems`). A picked card with a problem says which under the toggles.
+
 **Add a copy** puts another card of the picked node (its second line reads Copy 1, Copy 2...) in the free cell nearest its own, up to 8
 copies; **Remove copy** takes the picked copy off with the links it sends (later copies' links move down with their cards). A copy is the same
 node: links into any of its cards are links to it, and each wire into it ends at its closest card, so several farms spread over the grid can

@@ -8,7 +8,7 @@ namespace Storage.Ui;
 /// </summary>
 public sealed record WindowKeys(string Window, string Title, string Head, string Text, string Hint, string Bad, string Button, string Tab,
     string TabOn, string Row, string RowOn, string Field, string Card, string CardOn, string Cell, string CellOn, string Wire, string Popup,
-    string PickUpLine, string Action)
+    string PickUpLine, string CardBad, string CardWarn, string CardLoose, string Action)
 {
     /// <summary>
     /// Registers the styles and the action <paramref name="dispatch"/>.
@@ -34,6 +34,10 @@ public sealed record WindowKeys(string Window, string Title, string Head, string
         r.RegisterStyle("wire", new UiStyle { Background = new Vector4(0.9f, 0.75f, 0.35f, 0.9f) }),
         r.RegisterStyle("popup", new UiStyle { Background = new Vector4(0.13f, 0.12f, 0.1f, 0.99f) }),
         r.RegisterStyle("pickup-line", new UiStyle { Background = new Vector4(0.85f, 0.18f, 0.15f, 1) }),
+        // The flow grid's highlights: full (red), nothing to send (amber), unlinked (grey-violet, apart from the plain cards' blue).
+        r.RegisterStyle("card-bad", Fill(new Vector4(0.55f, 0.14f, 0.12f, 1), new Vector4(0.62f, 0.18f, 0.15f, 1)) with { TextAlign = "Center" }),
+        r.RegisterStyle("card-warn", Fill(new Vector4(0.55f, 0.4f, 0.1f, 1), new Vector4(0.62f, 0.46f, 0.13f, 1)) with { TextAlign = "Center" }),
+        r.RegisterStyle("card-loose", Fill(new Vector4(0.33f, 0.26f, 0.4f, 1), new Vector4(0.4f, 0.32f, 0.47f, 1)) with { TextAlign = "Center" }),
         r.RegisterAction("act", dispatch));
 
     /// <summary>
