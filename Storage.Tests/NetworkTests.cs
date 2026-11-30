@@ -118,6 +118,8 @@ public sealed class NetworkTests
         state.Network.Node("a").Split = SplitMode.Alternate;
         state.Network.Node("a").Turn = 7;
         state.Network.Place("b", 3, 4);
+        state.Network.AddCopy("b", 6, 1);
+        state.Network.AddCopy("b", 7, 2);
 
         using var stream = new MemoryStream();
         StorageSave.Write(stream, [(House, state)]);
@@ -131,5 +133,70 @@ public sealed class NetworkTests
         Assert.Equal(SplitMode.Alternate, a.Split);
         Assert.Equal(7, a.Turn);
         Assert.Equal((3, 4), (read.Network.Node("b").Column, read.Network.Node("b").Row));
+        Assert.Equal([(6, 1), (7, 2)], read.Network.Node("b").Copies);
+    }
+
+    [Fact]
+    public void A_version_1_save_reads_with_no_copies()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(1);
+            w.Write(1);
+            w.Write(House);
+            w.Write(0);
+            w.Write(1);
+            w.Write("b");
+            w.Write(true);
+            w.Write((byte)SplitMode.InOrder);
+            w.Write(0L);
+            w.Write(3);
+            w.Write(4);
+            w.Write(1);
+            w.Write("a");
+            w.Write("b");
+        }
+
+        stream.Position = 0;
+        var read = Assert.Single(StorageSave.Read(stream));
+
+        var b = read.Network.Node("b");
+        Assert.Equal((3, 4), (b.Column, b.Row));
+        Assert.Empty(b.Copies);
+        Assert.Equal([new NetworkLink("a", "b")], read.Network.Links);
+    }
+
+    [Fact]
+    public void A_node_takes_copies_up_to_the_cap_and_each_moves_and_goes_on_its_own()
+    {
+        var network = new HaulingNetwork(House);
+        for (int k = 0; k < HaulingNetwork.MaxCopies; k++) Assert.True(network.AddCopy("wheat", k, 5));
+        Assert.False(network.AddCopy("wheat", 9, 9));
+
+        network.Place("wheat", 99, 99, card: 2);
+        Assert.Equal((HaulingNetwork.GridColumns - 1, HaulingNetwork.GridRows - 1), network.Node("wheat").Copies[1]);
+
+        network.RemoveCopy("wheat", 1);
+        Assert.Equal(HaulingNetwork.MaxCopies - 1, network.Node("wheat").Copies.Count);
+        Assert.Equal((HaulingNetwork.GridColumns - 1, HaulingNetwork.GridRows - 1), network.Node("wheat").Copies[0]);
+
+        network.Place("wheat", 0, 0, card: 50);
+        network.RemoveCopy("wheat", 0);
+        Assert.Equal(HaulingNetwork.MaxCopies - 1, network.Node("wheat").Copies.Count);
+    }
+
+    [Fact]
+    public void Copies_change_the_grid_only_never_the_links()
+    {
+        var network = new HaulingNetwork(House);
+        network.Link("farm1", "wheat");
+        network.Link("farm2", "wheat");
+        var links = network.Links.ToList();
+
+        network.AddCopy("wheat", 5, 5);
+
+        Assert.Equal(links, network.Links);
+        Assert.Equal(network.Copy().Node("wheat").Copies, network.Node("wheat").Copies);
     }
 }

@@ -74,6 +74,45 @@ public sealed class InterfaceTests
         Assert.Equal(3, cells.Values.Distinct().Count());
     }
 
+    [Fact]
+    public void A_node_s_copies_get_cards_of_their_own_but_never_on_a_taken_cell()
+    {
+        var network = new HaulingNetwork("house");
+        network.Place("house", 0, 0);
+        network.Place("wheat", 4, 0);
+        network.AddCopy("wheat", 4, 6);
+        network.AddCopy("wheat", 0, 0);
+
+        var cards = GridLayout.Cards(network, ["house", "wheat"]);
+
+        Assert.Equal(3, cards.Count);
+        Assert.Contains(new GridCard("wheat", 1, 4, 6), cards);
+        Assert.DoesNotContain(cards, c => c.Site == "wheat" && c.Card == 2);
+    }
+
+    [Fact]
+    public void Several_farms_feeding_one_storage_each_wire_to_its_nearest_copy()
+    {
+        GridCard[] wheat = [new("wheat", 0, 5, 0), new("wheat", 1, 5, 6), new("wheat", 2, 5, 11)];
+
+        Assert.Equal(1, GridLayout.Ends([new("farm1", 0, 4, 6)], wheat)!.Value.To.Card);
+        Assert.Equal(2, GridLayout.Ends([new("farm2", 0, 4, 11)], wheat)!.Value.To.Card);
+        Assert.Equal(0, GridLayout.Ends([new("farm3", 0, 4, 1)], wheat)!.Value.To.Card);
+        Assert.Null(GridLayout.Ends([], wheat));
+    }
+
+    [Fact]
+    public void A_new_copy_goes_in_the_free_cell_nearest_its_node()
+    {
+        GridCard[] cards = [new("wheat", 0, 3, 3), new("farm", 0, 4, 3)];
+
+        var cell = GridLayout.FreeNear(cards, (3, 3));
+
+        Assert.NotNull(cell);
+        Assert.Equal(1, Math.Abs(cell.Value.Column - 3) + Math.Abs(cell.Value.Row - 3));
+        Assert.NotEqual((4, 3), cell.Value);
+    }
+
     [Theory]
     [InlineData(0, 0, 3, 2)]
     [InlineData(4, 3, 1, 0)]

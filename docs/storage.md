@@ -60,6 +60,11 @@ The network as cards on a 10 × 12 grid, with a wire per link in any direction (
 order at the start. Drag a card to move it (onto another card: they swap), drag from a card's ▸ port onto another card to link them, and drag
 a node from the tray onto a cell to add it. Clicking a card shows what it holds, its links, its split and Take out of the network.
 
+**Add a copy** puts another card of the picked node (marked ⧉ copy) in the free cell nearest its own, up to 8 copies; **Remove copy** takes
+the picked copy off. A copy is the same node: links from or to any of its cards are its links, and each link's wire joins the closest cards of
+its two nodes. So several farms spread over the grid can each link to a copy of one wheatstraw storage beside them. Copies change only the
+grid, never what haulers do.
+
 ## Haulers
 
 The Storehouse hauler job (task type 5100) is offered at the storehouse; at most three people hold it per storehouse (the fourth is refused
@@ -85,4 +90,4 @@ by reflection. Without them (Meitou 0.24.0) a click opens the inventory at the g
 
 ## Save
 
-Each storehouse's filters, nodes (in or out, split, turn, grid cell) and links are saved in the mod's save data (`StorageSave`, version 1).
+Each storehouse's filters, nodes (in or out, split, turn, grid cell and copies' cells) and links are saved in the mod's save data (`StorageSave`, version 2; version 1 saves read with no copies).

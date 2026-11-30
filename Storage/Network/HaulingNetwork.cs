@@ -27,7 +27,8 @@ public sealed record NetworkLink(string From, string To);
 
 /// <summary>
 /// A node's settings: whether it is in the network, how it splits what it sends, its turn counter for <see cref="SplitMode.Alternate"/>, and its
-/// cell on the network grid (the Hauling network tab's layout).
+/// cells on the network grid (the Hauling network tab's layout): its own card's and its copies' (more cards of the same node, so wires from far
+/// apart can reach it nearby).
 /// </summary>
 public sealed class NodeSettings
 {
@@ -57,9 +58,19 @@ public sealed class NodeSettings
     public int Row { get; set; } = -1;
 
     /// <summary>
+    /// The cells of the node's copies on the grid, card 1 first (card 0 is the node's own, at <see cref="Column"/> and <see cref="Row"/>).
+    /// </summary>
+    public List<(int Column, int Row)> Copies { get; } = [];
+
+    /// <summary>
     /// A copy.
     /// </summary>
-    public NodeSettings Copy() => new() { Active = Active, Split = Split, Turn = Turn, Column = Column, Row = Row };
+    public NodeSettings Copy()
+    {
+        var copy = new NodeSettings { Active = Active, Split = Split, Turn = Turn, Column = Column, Row = Row };
+        copy.Copies.AddRange(Copies);
+        return copy;
+    }
 }
 
 /// <summary>
@@ -78,6 +89,11 @@ public sealed class HaulingNetwork(string storehouse)
     /// The most links one network holds.
     /// </summary>
     public const int MaxLinks = 200;
+
+    /// <summary>
+    /// The most copies of one node on the grid.
+    /// </summary>
+    public const int MaxCopies = 8;
 
     /// <summary>
     /// The settings of each node the player touched, by site id.
@@ -174,14 +190,46 @@ public sealed class HaulingNetwork(string storehouse)
     public IEnumerable<NetworkLink> ActiveLinks => _links.Where(l => IsActive(l.From) && IsActive(l.To));
 
     /// <summary>
-    /// Places a node on the grid (clamped to it).
+    /// Places a node's card on the grid (clamped to it): <paramref name="card"/> 0 is the node's own, 1 and up its copies (a copy it does not have:
+    /// no change).
     /// </summary>
-    public void Place(string site, int column, int row)
+    public void Place(string site, int column, int row, int card = 0)
     {
         var node = Node(site);
-        node.Column = Math.Clamp(column, 0, GridColumns - 1);
-        node.Row = Math.Clamp(row, 0, GridRows - 1);
+        var cell = Clamp(column, row);
+        if (card == 0)
+        {
+            (node.Column, node.Row) = cell;
+            return;
+        }
+
+        if (card > 0 && card <= node.Copies.Count) node.Copies[card - 1] = cell;
     }
+
+    /// <summary>
+    /// Adds a copy of a node's card on the grid (clamped to it); false (nothing added) when it has <see cref="MaxCopies"/>.
+    /// </summary>
+    public bool AddCopy(string site, int column, int row)
+    {
+        var node = Node(site);
+        if (node.Copies.Count >= MaxCopies) return false;
+
+        node.Copies.Add(Clamp(column, row));
+        return true;
+    }
+
+    /// <summary>
+    /// Removes copy <paramref name="card"/> (1 and up) of a node's card; the later copies move down one.
+    /// </summary>
+    public void RemoveCopy(string site, int card)
+    {
+        if (_nodes.TryGetValue(site, out var node) && card > 0 && card <= node.Copies.Count) node.Copies.RemoveAt(card - 1);
+    }
+
+    /// <summary>
+    /// A cell kept on the grid.
+    /// </summary>
+    static (int Column, int Row) Clamp(int column, int row) => (Math.Clamp(column, 0, GridColumns - 1), Math.Clamp(row, 0, GridRows - 1));
 
     /// <summary>
     /// Forgets nodes gone from the world (dismantled, destroyed): their settings and their links.
@@ -227,6 +275,12 @@ public sealed class HaulingNetwork(string storehouse)
             hasher.Add(node.Turn);
             hasher.Add(node.Column);
             hasher.Add(node.Row);
+            hasher.Add(node.Copies.Count);
+            foreach (var (column, row) in node.Copies)
+            {
+                hasher.Add(column);
+                hasher.Add(row);
+            }
         }
 
         foreach (var link in _links)

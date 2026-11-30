@@ -21,9 +21,15 @@ public sealed record SetNodeActiveCommand(string Storehouse, string Node, bool A
 public sealed record SetSplitCommand(string Storehouse, string Node, SplitMode Split) : SimCommand;
 
 /// <summary>
-/// Places a node on a storehouse's network grid.
+/// Places a node's card on a storehouse's network grid: <see cref="Card"/> 0 is the node's own, 1 and up its copies.
 /// </summary>
-public sealed record PlaceNodeCommand(string Storehouse, string Node, int Column, int Row) : SimCommand;
+public sealed record PlaceNodeCommand(string Storehouse, string Node, int Column, int Row, int Card = 0) : SimCommand;
+
+/// <summary>
+/// Adds a copy of a node's card to a storehouse's network grid at <see cref="Column"/>, <see cref="Row"/> (<see cref="Add"/>), or removes copy
+/// <see cref="Card"/>.
+/// </summary>
+public sealed record CopyNodeCommand(string Storehouse, string Node, bool Add, int Column = 0, int Row = 0, int Card = 0) : SimCommand;
 
 /// <summary>
 /// Adds a link (and puts both ends in the network) or removes it; <see cref="Step"/> other than 0 moves it earlier or later among its source's

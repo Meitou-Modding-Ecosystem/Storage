@@ -8,6 +8,17 @@ namespace Storage.Ui;
 public readonly record struct WireSegment(float Left, float Top, float Width, float Height);
 
 /// <summary>
+/// A card on the flow grid: node <see cref="Site"/>'s own (<see cref="Card"/> 0) or one of its copies (1 and up), in its cell.
+/// </summary>
+public readonly record struct GridCard(string Site, int Card, int Column, int Row)
+{
+    /// <summary>
+    /// The card's cell.
+    /// </summary>
+    public (int Column, int Row) Cell => (Column, Row);
+}
+
+/// <summary>
 /// The flow grid's layout (docs/storage.md "Flow grid"): where each node of the network stands and how a link's wire runs between two cards.
 /// </summary>
 public static class GridLayout
@@ -33,6 +44,60 @@ public static class GridLayout
             if (free.MoveNext()) cells[site] = free.Current;
 
         return cells;
+    }
+
+    /// <summary>
+    /// The cards of <paramref name="sites"/>: each node's own card in its cell (<see cref="Cells"/>), then its copies in theirs, a copy on a cell
+    /// another card holds left out.
+    /// </summary>
+    public static List<GridCard> Cards(HaulingNetwork network, IReadOnlyList<string> sites)
+    {
+        var own = Cells(network, sites);
+        var cards = own.Select(c => new GridCard(c.Key, 0, c.Value.Column, c.Value.Row)).ToList();
+        var taken = new HashSet<(int, int)>(own.Values);
+        foreach (string site in sites)
+        {
+            var copies = network.Nodes.GetValueOrDefault(site)?.Copies ?? [];
+            for (int k = 0; k < copies.Count; k++)
+                if (taken.Add(copies[k])) cards.Add(new GridCard(site, k + 1, copies[k].Column, copies[k].Row));
+        }
+
+        return cards;
+    }
+
+    /// <summary>
+    /// The two cards a link's wire joins: of the source's cards and the target's, the pair closest on the grid (steps along rows and columns),
+    /// the earlier cards on a tie; null when either end has none.
+    /// </summary>
+    public static (GridCard From, GridCard To)? Ends(IReadOnlyList<GridCard> from, IReadOnlyList<GridCard> to)
+    {
+        (GridCard, GridCard)? best = null;
+        int bestSteps = int.MaxValue;
+        foreach (var a in from)
+        {
+            foreach (var b in to)
+            {
+                int steps = Math.Abs(a.Column - b.Column) + Math.Abs(a.Row - b.Row);
+                if (steps >= bestSteps) continue;
+
+                best = (a, b);
+                bestSteps = steps;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// The free cell nearest <paramref name="near"/> (steps along rows and columns, then by rows); null on a full grid.
+    /// </summary>
+    public static (int Column, int Row)? FreeNear(IEnumerable<GridCard> cards, (int Column, int Row) near)
+    {
+        var taken = new HashSet<(int, int)>(cards.Select(c => c.Cell));
+        return FreeCells(taken)
+            .Select(c => ((int Column, int Row)?)c)
+            .OrderBy(c => Math.Abs(c!.Value.Column - near.Column) + Math.Abs(c.Value.Row - near.Row))
+            .FirstOrDefault();
     }
 
     /// <summary>
