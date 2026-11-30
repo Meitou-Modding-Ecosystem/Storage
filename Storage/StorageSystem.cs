@@ -124,7 +124,10 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
                 State(s.Storehouse).Network.Node(s.Node).Split = s.Split;
                 break;
             case PlaceNodeCommand p when IsStorehouse(world, p.Storehouse):
-                State(p.Storehouse).Network.Place(p.Node, p.Column, p.Row);
+                State(p.Storehouse).Network.Place(p.Node, p.Column, p.Row, p.Card);
+                break;
+            case CopyNodeCommand c when IsStorehouse(world, c.Storehouse):
+                ApplyCopy(State(c.Storehouse).Network, c);
                 break;
             case LinkCommand l when IsStorehouse(world, l.Storehouse):
                 ApplyLink(State(l.Storehouse).Network, l);
@@ -157,6 +160,15 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
 
         network.SetActive(link.From, true);
         network.SetActive(link.To, true);
+    }
+
+    /// <summary>
+    /// Adds or removes a copy of a node's card on the grid.
+    /// </summary>
+    static void ApplyCopy(HaulingNetwork network, CopyNodeCommand copy)
+    {
+        if (copy.Add) network.AddCopy(copy.Node, copy.Column, copy.Row);
+        else network.RemoveCopy(copy.Node, copy.Card);
     }
 
     /// <summary>

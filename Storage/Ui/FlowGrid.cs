@@ -7,7 +7,8 @@ namespace Storage.Ui;
 /// <summary>
 /// The hauling network's flow grid (docs/storage.md "Flow grid"): the network's nodes as cards on a grid with a wire for each link, in any
 /// direction. Drag a card to move it, drag from a card's ▸ port onto another card to link them, and drag a node from the tray onto the grid to
-/// put it in the network; a click on a card shows it under the tray.
+/// put it in the network; a click on a card shows it under the tray, where Add a copy puts another card of the same node on the grid (a link's
+/// wire joins the closest cards of its two nodes).
 /// </summary>
 public sealed class FlowGrid(ManageWindow window)
 {
@@ -50,9 +51,9 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// The drag under way and its node.
+    /// The drag under way, its node and its card (0 the node's own, 1 and up a copy).
     /// </summary>
-    (DragKind Kind, string Site) _drag;
+    (DragKind Kind, string Site, int Card) _drag;
 
     /// <summary>
     /// The node under the pointer during the drag (a card's or a cell's id); empty for none.
@@ -65,9 +66,14 @@ public sealed class FlowGrid(ManageWindow window)
     string? _picked;
 
     /// <summary>
-    /// The last frame's drop targets: the cards' and ports' ids to their sites, the cells' ids to their cells.
+    /// The card of <see cref="_picked"/> clicked last (0 its own, 1 and up a copy).
     /// </summary>
-    readonly Dictionary<string, string> _cardSites = new(StringComparer.Ordinal);
+    int _pickedCard;
+
+    /// <summary>
+    /// The last frame's drop targets: the cards' and ports' ids to their cards.
+    /// </summary>
+    readonly Dictionary<string, GridCard> _cardAt = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The cells' ids to their cells.
@@ -75,9 +81,9 @@ public sealed class FlowGrid(ManageWindow window)
     readonly Dictionary<string, (int Column, int Row)> _cellAt = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// The last frame's cards by site.
+    /// The last frame's cards, each node's own first.
     /// </summary>
-    Dictionary<string, (int Column, int Row)> _cells = [];
+    List<GridCard> _cards = [];
 
     /// <summary>
     /// The grid, its tray and the picked node's details.
@@ -85,8 +91,8 @@ public sealed class FlowGrid(ManageWindow window)
     public void Build(UiNode body, Kit kit, StorehouseView view, float top, float width, float height)
     {
         var sites = view.Nodes.Where(n => view.Network.IsActive(n.Site)).Select(n => n.Site).ToList();
-        _cells = GridLayout.Cells(view.Network, sites);
-        _cardSites.Clear();
+        _cards = GridLayout.Cards(view.Network, sites);
+        _cardAt.Clear();
         _cellAt.Clear();
         Tray(body, kit, view, top, height);
         Canvas(body, kit, view, TrayWidth + 10, top, width - TrayWidth - 10, height);
@@ -141,9 +147,29 @@ public sealed class FlowGrid(ManageWindow window)
         string next = split == SplitMode.Alternate ? nameof(SplitMode.InOrder) : nameof(SplitMode.Alternate);
         box.Children.Add(kit.Button(split == SplitMode.Alternate ? "Split: odd / even" : "Split: in order", Kit.Args("n-split", site, next), 6, y,
             TrayWidth - 12, 24));
+        Copies(box, kit, view, site, y + 28);
         if (node.Kind != NodeKind.Storehouse)
-            box.Children.Add(kit.Button("Take out of the network", Kit.Args("n-active", site, "0"), 6, y + 28, TrayWidth - 12, 24));
+            box.Children.Add(kit.Button("Take out of the network", Kit.Args("n-active", site, "0"), 6, y + 56, TrayWidth - 12, 24));
     }
+
+    /// <summary>
+    /// The picked node's copy buttons: Add a copy (another card of it on the grid, by its own), and Remove copy while a copy is picked.
+    /// </summary>
+    void Copies(UiNode box, Kit kit, StorehouseView view, string site, float y)
+    {
+        int copies = view.Network.Nodes.GetValueOrDefault(site)?.Copies.Count ?? 0;
+        bool copyPicked = _pickedCard > 0 && _pickedCard <= copies;
+        float half = (TrayWidth - 16) / 2;
+        box.Children.Add(kit.Button("Add a copy", Kit.Args("g-copy", site), 6, y, copyPicked ? half : TrayWidth - 12, 24,
+            copies < HaulingNetwork.MaxCopies));
+        if (copyPicked)
+            box.Children.Add(kit.Button("Remove copy", Kit.Args("g-uncopy", site, Card(_pickedCard)), 10 + half, y, half, 24));
+    }
+
+    /// <summary>
+    /// A card number as an argument.
+    /// </summary>
+    static string Card(int card) => card.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// The picked node's links, each with its remove button; the next free line's top.
@@ -174,8 +200,8 @@ public sealed class FlowGrid(ManageWindow window)
         var canvas = Kit.Scroll(CanvasId, left, top, width, height);
         Cells(canvas, kit);
         Wires(canvas, kit, view);
-        foreach (var (site, cell) in _cells.OrderBy(c => c.Key, StringComparer.Ordinal))
-            if (view.Node(site) is { } node) canvas.Children.Add(Card(kit, view, node, cell));
+        foreach (var card in _cards.OrderBy(c => c.Site, StringComparer.Ordinal).ThenBy(c => c.Card))
+            if (view.Node(card.Site) is { } node) canvas.Children.Add(Card(kit, view, node, card));
 
         body.Children.Add(canvas);
     }
@@ -202,15 +228,19 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// A wire for each link between two cards, the picked node's lit, with its order at its start and an arrow at its end.
+    /// A wire for each link between the closest cards of its two nodes, the picked node's lit, with its order at its start and an arrow at its
+    /// end.
     /// </summary>
     void Wires(UiNode canvas, Kit kit, StorehouseView view)
     {
+        var bySite = _cards.GroupBy(c => c.Site, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var order = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var link in view.Network.ActiveLinks)
         {
-            if (!_cells.TryGetValue(link.From, out var from) || !_cells.TryGetValue(link.To, out var to)) continue;
+            if (!bySite.TryGetValue(link.From, out var fromCards) || !bySite.TryGetValue(link.To, out var toCards)) continue;
+            if (GridLayout.Ends(fromCards, toCards) is not var (fromCard, toCard)) continue;
 
+            var (from, to) = (fromCard.Cell, toCard.Cell);
             int index = order[link.From] = order.GetValueOrDefault(link.From) + 1;
             string style = link.From == _picked || link.To == _picked ? kit.Keys.CardOn : kit.Keys.Wire;
             foreach (var s in GridLayout.Route(from, to, CellWidth, CellHeight, Inset, Thickness))
@@ -224,24 +254,28 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// A node's card: its name and kind, lit while picked or while a link drag is over it, with its port on its right.
+    /// A node's card (its own or a copy, marked ⧉): its name and kind, lit while its node is picked or while a link drag is over it, with its port
+    /// on its right.
     /// </summary>
-    UiNode Card(Kit kit, StorehouseView view, NodeView node, (int Column, int Row) cell)
+    UiNode Card(Kit kit, StorehouseView view, NodeView node, GridCard at)
     {
-        string id = $"storage-grid-card-{_cardSites.Count}";
-        _cardSites[id] = node.Site;
+        string id = $"storage-grid-card-{_cardAt.Count}";
+        _cardAt[id] = at;
         bool lit = node.Site == _picked || _drag.Kind == DragKind.Link && _over == id;
         float width = CellWidth - Inset * 2, height = CellHeight - Inset * 2;
-        var card = Draggable(kit, id, "", Kit.Args("g-card", node.Site), cell.Column * CellWidth + Inset, cell.Row * CellHeight + Inset, width,
-            height, lit ? kit.Keys.CardOn : kit.Keys.Card);
+        string argument = Kit.Args("g-card", node.Site, Card(at.Card));
+        var card = Draggable(kit, id, "", argument, at.Column * CellWidth + Inset, at.Row * CellHeight + Inset, width, height,
+            lit ? kit.Keys.CardOn : kit.Keys.Card);
         bool alternate = view.Network.Nodes.GetValueOrDefault(node.Site)?.Split == SplitMode.Alternate;
+        string kind = (at.Card > 0 ? "⧉ copy · " : "") + Kind(node) + (alternate ? " ⇅" : "");
         card.Children.Add(kit.Label(node.Name, 3, 1, width - PortWidth - 4, 20));
-        card.Children.Add(kit.Label(Kind(node) + (alternate ? " ⇅" : ""), 3, 20, width - PortWidth - 4, 18, kit.Keys.Hint));
+        card.Children.Add(kit.Label(kind, 3, 20, width - PortWidth - 4, 18, kit.Keys.Hint));
         if (!node.Gives.Equals(ItemSet.Nothing))
         {
-            string port = $"storage-grid-port-{_cardSites.Count}";
-            _cardSites[port] = node.Site;
-            card.Children.Add(Draggable(kit, port, "▸", Kit.Args("g-port", node.Site), width - PortWidth, 0, PortWidth, height, kit.Keys.Button));
+            string port = $"storage-grid-port-{_cardAt.Count}";
+            _cardAt[port] = at;
+            string portArgument = Kit.Args("g-port", node.Site, Card(at.Card));
+            card.Children.Add(Draggable(kit, port, "▸", portArgument, width - PortWidth, 0, PortWidth, height, kit.Keys.Button));
         }
 
         return card;
@@ -271,18 +305,22 @@ public sealed class FlowGrid(ManageWindow window)
     #region Actions
 
     /// <summary>
-    /// The grid's verbs: a press starts a drag (and picks a card), a drag follows the pointer, a release drops.
+    /// The grid's verbs: Add a copy and Remove copy; for the rest a press starts a drag (and picks a card), a drag follows the pointer, a release
+    /// drops.
     /// </summary>
     public bool Handle(string[] parts, UiActionContext action, StorehouseView view)
     {
+        if (parts[0] == "g-copy") return AddCopy(view, parts[1]);
+        if (parts[0] == "g-uncopy") return RemoveCopy(view, parts[1], CardOf(parts));
+
         var kind = parts[0] switch { "g-card" => DragKind.Move, "g-port" => DragKind.Link, "g-add" => DragKind.Add, _ => DragKind.None };
         if (kind == DragKind.None) return false;
 
         switch (action.Kind)
         {
             case UiEventKind.Press:
-                _drag = (kind, parts[1]);
-                if (kind != DragKind.Add) _picked = parts[1];
+                _drag = (kind, parts[1], CardOf(parts));
+                if (kind != DragKind.Add) (_picked, _pickedCard) = (parts[1], _drag.Card);
                 break;
             case UiEventKind.Drag:
                 _over = action.Over;
@@ -298,43 +336,80 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
+    /// The card number an argument carries after its site; 0 (the node's own) without one.
+    /// </summary>
+    static int CardOf(string[] parts) =>
+        parts.Length > 2 && int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int card) ? card : 0;
+
+    /// <summary>
+    /// Adds a copy of a node's card in the free cell nearest its own card, and picks the copy.
+    /// </summary>
+    bool AddCopy(StorehouseView view, string site)
+    {
+        var own = _cards.FirstOrDefault(c => c.Site == site && c.Card == 0);
+        if (own.Site is null || GridLayout.FreeNear(_cards, own.Cell) is not { } cell)
+        {
+            window.Tell("No free cell on the grid for a copy.");
+            return true;
+        }
+
+        window.Send(new CopyNodeCommand(view.Site, site, true, cell.Column, cell.Row) { Tick = 0 });
+        _pickedCard = (view.Network.Nodes.GetValueOrDefault(site)?.Copies.Count ?? 0) + 1;
+        window.Tell($"Added a copy of {view.Node(site)?.Name ?? site}: drag it where its wires should meet it.");
+        return true;
+    }
+
+    /// <summary>
+    /// Removes copy <paramref name="card"/> of a node's card and picks the node's own.
+    /// </summary>
+    bool RemoveCopy(StorehouseView view, string site, int card)
+    {
+        if (card <= 0) return true;
+
+        window.Send(new CopyNodeCommand(view.Site, site, false, Card: card) { Tick = 0 });
+        _pickedCard = 0;
+        return true;
+    }
+
+    /// <summary>
     /// Drops the drag on <paramref name="over"/>: a card or tray node onto a free cell moves or adds it (onto another card, the two swap); a port
     /// onto another card links them when the card takes something the port's node sends.
     /// </summary>
     void Drop(StorehouseView view, string over)
     {
-        var (kind, site) = _drag;
+        var (kind, site, card) = _drag;
         string house = view.Site;
         if (kind == DragKind.Link)
         {
-            if (_cardSites.TryGetValue(over, out string? target) && target != site) Link(view, site, target);
+            if (_cardAt.TryGetValue(over, out var target) && target.Site != site) Link(view, site, target.Site);
             return;
         }
 
-        if (_cellAt.TryGetValue(over, out var cell)) Place(house, kind, site, cell);
-        else if (kind == DragKind.Move && _cardSites.TryGetValue(over, out string? other) && other != site) Swap(house, site, other);
+        if (_cellAt.TryGetValue(over, out var cell)) Place(house, kind, site, card, cell);
+        else if (kind == DragKind.Move && _cardAt.TryGetValue(over, out var other) && (other.Site, other.Card) != (site, card))
+            Swap(house, site, card, other);
     }
 
     /// <summary>
-    /// Moves or adds a node to a free cell (an occupied one: no change).
+    /// Moves a card or adds a node to a free cell (an occupied one: no change).
     /// </summary>
-    void Place(string house, DragKind kind, string site, (int Column, int Row) cell)
+    void Place(string house, DragKind kind, string site, int card, (int Column, int Row) cell)
     {
-        if (_cells.Any(c => c.Value == cell && c.Key != site)) return;
+        if (_cards.Any(c => c.Cell == cell && (c.Site, c.Card) != (site, card))) return;
         if (kind == DragKind.Add) window.Send(new SetNodeActiveCommand(house, site, true) { Tick = 0 });
 
-        window.Send(new PlaceNodeCommand(house, site, cell.Column, cell.Row) { Tick = 0 });
+        window.Send(new PlaceNodeCommand(house, site, cell.Column, cell.Row, card) { Tick = 0 });
     }
 
     /// <summary>
     /// Swaps two cards' cells.
     /// </summary>
-    void Swap(string house, string site, string other)
+    void Swap(string house, string site, int card, GridCard other)
     {
-        if (!_cells.TryGetValue(site, out var a) || !_cells.TryGetValue(other, out var b)) return;
+        if (_cards.FirstOrDefault(c => c.Site == site && c.Card == card) is not { Site: not null } moved) return;
 
-        window.Send(new PlaceNodeCommand(house, site, b.Column, b.Row) { Tick = 0 });
-        window.Send(new PlaceNodeCommand(house, other, a.Column, a.Row) { Tick = 0 });
+        window.Send(new PlaceNodeCommand(house, site, other.Column, other.Row, card) { Tick = 0 });
+        window.Send(new PlaceNodeCommand(house, other.Site, moved.Column, moved.Row, other.Card) { Tick = 0 });
     }
 
     /// <summary>

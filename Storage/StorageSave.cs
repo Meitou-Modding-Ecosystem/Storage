@@ -7,15 +7,15 @@ namespace Storage;
 
 /// <summary>
 /// The mod's save (docs/storage.md "Save"): per storehouse, its filter levels, its network's node settings and links, in the mod's sidecar file.
-/// Version 1: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its nodes (site, active, split,
-/// turn, column, row) and its links (from, to).
+/// Version 2: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its nodes (site, active, split,
+/// turn, column, row, then a count of grid copies and each one's column and row) and its links (from, to). Version 1 has no copies.
 /// </summary>
 public static class StorageSave
 {
     /// <summary>
     /// The format version written.
     /// </summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>
     /// Writes the storehouses' settings.
@@ -41,14 +41,15 @@ public static class StorageSave
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         var states = new List<StorehouseState>();
-        if (r.ReadInt32() > Version) return states;
+        int version = r.ReadInt32();
+        if (version > Version) return states;
 
         int count = r.ReadInt32();
         for (int k = 0; k < count; k++)
         {
             var state = new StorehouseState(r.ReadString());
             ReadFilter(r, state.Filter);
-            ReadNetwork(r, state.Network);
+            ReadNetwork(r, state.Network, version);
             states.Add(state);
         }
 
@@ -98,6 +99,12 @@ public static class StorageSave
             w.Write(node.Turn);
             w.Write(node.Column);
             w.Write(node.Row);
+            w.Write(node.Copies.Count);
+            foreach (var (column, row) in node.Copies)
+            {
+                w.Write(column);
+                w.Write(row);
+            }
         }
 
         w.Write(network.Links.Count);
@@ -109,9 +116,9 @@ public static class StorageSave
     }
 
     /// <summary>
-    /// Reads a network's nodes and links.
+    /// Reads a network's nodes and links, as <paramref name="version"/> wrote them.
     /// </summary>
-    static void ReadNetwork(BinaryReader r, HaulingNetwork network)
+    static void ReadNetwork(BinaryReader r, HaulingNetwork network, int version)
     {
         int nodes = r.ReadInt32();
         for (int k = 0; k < nodes; k++)
@@ -119,10 +126,24 @@ public static class StorageSave
             string site = r.ReadString();
             var node = new NodeSettings { Active = r.ReadBoolean(), Split = (SplitMode)r.ReadByte(), Turn = r.ReadInt64(), Column = r.ReadInt32() };
             node.Row = r.ReadInt32();
+            if (version >= 2) ReadCopies(r, node);
             network.Load(site, node);
         }
 
         int links = r.ReadInt32();
         for (int k = 0; k < links; k++) network.Load(new NetworkLink(r.ReadString(), r.ReadString()));
+    }
+
+    /// <summary>
+    /// Reads a node's grid copies.
+    /// </summary>
+    static void ReadCopies(BinaryReader r, NodeSettings node)
+    {
+        int copies = r.ReadInt32();
+        for (int k = 0; k < copies; k++)
+        {
+            var cell = (r.ReadInt32(), r.ReadInt32());
+            if (node.Copies.Count < HaulingNetwork.MaxCopies) node.Copies.Add(cell);
+        }
     }
 }
