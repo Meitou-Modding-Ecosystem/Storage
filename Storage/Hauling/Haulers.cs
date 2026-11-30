@@ -189,8 +189,9 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
 
     /// <summary>
     /// A trip that takes the units the hauler still carries for its job (left over from an earlier trip, when a target took fewer than planned):
-    /// into the storehouse while it takes them, else into the network's node nearest the hauler that takes them, else onto the ground at the
-    /// storehouse, so a hauler never stays loaded; null when it carries none.
+    /// into the storehouse while it takes them, else into the network's node nearest the hauler that takes them, else into the nearest storage or
+    /// machine in range that does (as the game's Ditch resources looks for a storage), else onto the ground at the storehouse, so a hauler never
+    /// stays loaded; null when it carries none.
     /// </summary>
     public static Trip? PutAway(PlanInput input, Vector3 at, IEnumerable<(string Record, FcsRecordType Type, int Count)> carried)
     {
@@ -211,7 +212,8 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     }
 
     /// <summary>
-    /// Where leftover units of a record go: the storehouse while it has room, else the network's node with room nearest the hauler; null for none.
+    /// Where leftover units of a record go: the storehouse while it has room, else the network's node with room nearest the hauler, else
+    /// any in range; null for none.
     /// </summary>
     static (NodeView? Target, int Room) LeftoverTarget(PlanInput input, NodeView storehouse, Vector3 at, string record, FcsRecordType type)
     {
@@ -219,8 +221,9 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         if (room > 0) return (storehouse, room);
 
         var nearest = input.Nodes.Values
-            .Where(n => n.Site != storehouse.Site && input.Network.IsActive(n.Site) && n.RoomFor(record, type) > 0)
-            .OrderBy(n => Vector3.DistanceSquared(n.Position, at))
+            .Where(n => n.Site != storehouse.Site && n.RoomFor(record, type) > 0)
+            .OrderBy(n => input.Network.IsActive(n.Site) ? 0 : 1)
+            .ThenBy(n => Vector3.DistanceSquared(n.Position, at))
             .ThenBy(n => n.Site, StringComparer.Ordinal)
             .FirstOrDefault();
         return nearest is null ? (null, 0) : (nearest, nearest.RoomFor(record, type));

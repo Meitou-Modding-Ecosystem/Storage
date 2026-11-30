@@ -63,6 +63,18 @@ public sealed class LeftoverTests
     }
 
     [Fact]
+    public void Leftovers_no_network_node_takes_go_to_the_nearest_storage_in_range()
+    {
+        var network = new HaulingNetwork(House);
+        var near = Node("ab", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+        var far = Node("abcdefgh", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+
+        var trip = Haulers.PutAway(Input(network, null, null, Storehouse(0), far, near), Vector3.Zero, Water)!;
+
+        Assert.Equal([new Drop("ab", 30)], trip.Drops);
+    }
+
+    [Fact]
     public void Leftovers_nothing_takes_are_ditched_at_the_storehouse()
     {
         var network = new HaulingNetwork(House);

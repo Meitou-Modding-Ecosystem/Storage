@@ -83,7 +83,7 @@ each link to a copy of one wheatstraw storage beside them. A link from a copy le
 The Storehouse hauler job (task type 5100) is offered at the storehouse; at most three people hold it per storehouse (the fourth is refused
 with a bark). Shift and a right-click on the storehouse also give it, in place of the game's Hauling to job there. A hauler first puts
 away what it still carries for the job (what a target had no room for): into the storehouse while it takes it, else into the network's node
-nearest the hauler that takes it, else onto the ground at the storehouse, so it never stays loaded. Then it takes the best trip:
+nearest the hauler that takes it, else into the nearest storage or machine in range that does, else onto the ground at the storehouse, so it never stays loaded. Then it takes the best trip:
 
 1. Link trips: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
    that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
