@@ -208,11 +208,11 @@ public sealed class NetworkTests
         Assert.False(network.AddCopy("wheat", 9, 9));
 
         network.Place("wheat", 99, 99, card: 2);
-        Assert.Equal((HaulingNetwork.GridColumns - 1, HaulingNetwork.GridRows - 1), network.Node("wheat").Copies[1]);
+        Assert.Equal((HaulingNetwork.GridColumns - 1, 99), network.Node("wheat").Copies[1]);
 
         network.RemoveCopy("wheat", 1);
         Assert.Equal(HaulingNetwork.MaxCopies - 1, network.Node("wheat").Copies.Count);
-        Assert.Equal((HaulingNetwork.GridColumns - 1, HaulingNetwork.GridRows - 1), network.Node("wheat").Copies[0]);
+        Assert.Equal((HaulingNetwork.GridColumns - 1, 99), network.Node("wheat").Copies[0]);
 
         network.Place("wheat", 0, 0, card: 50);
         network.RemoveCopy("wheat", 0);

@@ -240,11 +240,13 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// The cells, each a drop target lit while a drag is over it.
+    /// The cells, each a drop target lit while a drag is over it: as many rows as the cards need plus an empty one (<see cref="GridLayout.Rows"/>),
+    /// so the grid grows as cards reach its bottom; the canvas scrolls.
     /// </summary>
     void Cells(UiNode canvas, Kit kit)
     {
-        for (int row = 0; row < HaulingNetwork.GridRows; row++)
+        int rows = GridLayout.Rows(_cards);
+        for (int row = 0; row < rows; row++)
         {
             for (int column = 0; column < HaulingNetwork.GridColumns; column++)
             {
