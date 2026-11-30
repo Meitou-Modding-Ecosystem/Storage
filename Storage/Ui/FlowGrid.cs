@@ -135,6 +135,7 @@ public sealed class FlowGrid(ManageWindow window)
         if (_picked is not { } site || view.Node(site) is not { } node)
         {
             box.Children.Add(kit.Label("Click a card to see it here.", 6, 4, TrayWidth - 12, 22, kit.Keys.Hint));
+            NetworkTab.Haulers(box, kit, view, 32, TrayWidth);
             return;
         }
 
@@ -178,7 +179,7 @@ public sealed class FlowGrid(ManageWindow window)
     static string Card(int card) => card.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// The picked node's links, each with its remove button; the next free line's top.
+    /// The picked node's links, each with its move-earlier and remove buttons; the next free line's top.
     /// </summary>
     static float Links(UiNode box, Kit kit, StorehouseView view, string site, float y)
     {
@@ -186,7 +187,8 @@ public sealed class FlowGrid(ManageWindow window)
         foreach (var link in view.Network.Links.Where(l => l.From == site).Take(4))
         {
             string order = (++index).ToString(CultureInfo.InvariantCulture);
-            box.Children.Add(kit.Label($"{order}. → {view.Node(link.To)?.Name ?? "(gone)"}", 6, y, TrayWidth - 44, 22));
+            box.Children.Add(kit.Label($"{order}. → {view.Node(link.To)?.Name ?? "(gone)"}", 6, y, TrayWidth - 76, 22));
+            box.Children.Add(kit.Button("↑", Kit.Args("n-move", link.From, link.To, "-1"), TrayWidth - 66, y + 1, 28, 20, index > 1));
             box.Children.Add(kit.Button("×", Kit.Args("n-unlink", link.From, link.To), TrayWidth - 34, y + 1, 28, 20));
             y += 24;
         }

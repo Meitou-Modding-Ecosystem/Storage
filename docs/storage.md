@@ -37,17 +37,18 @@ Deferred, Normal, Preferred, Important, High, Critical (the engine's `StoragePri
 
 ## Hauling network
 
-Every finished storage and machine of the player's within range, rescanned on load, when the window opens, every 60 ticks and with Rescan. Only
-the storehouse is in the network at first; a node joins when its box is ticked, when it is dropped on the flow grid, or when a link names it.
+Every finished storage and machine of the player's within range, rescanned on load, when the window opens, every 60 ticks and with Rescan,
+shown on the flow grid (below). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
+it, or when its Pick up box is ticked.
 
-- **Send to** on a node opens a searchable list of the other nodes in range that are compatible with it and not yet linked from it.
-- A link moves what the source holds now and the target takes now. Links from a source run in their order (↑ ↓), the first with room first.
+- A link moves what the source holds now and the target takes now. Links from a source run in their order (↑ in the card's details moves one
+  earlier), the first with room first.
 - **Odd / even** on a source with two or more links sends unit 1 down its first link, unit 2 down its second, and so on, carrying on from the
   last unit sent across trips.
 - Links ignore the game's hauling rules: they pull from any storage, and a machine or deposit (a well, a mine, a farm) also takes its own
   product back into its output slot, up to its capacity. A line of wells can pass water from well to well to a water tower.
 - A link into the storehouse follows its filters.
-- **Pick up** on a node (a box on its list row and under its card's port on the flow grid) has the haulers bring it loose items in range it
+- **Pick up** on a node (a box under its card's port and in its details) has the haulers bring it loose items in range it
   takes. Only the storehouse's is ticked at first; ticking one outside the network puts it in.
 
 ### Compatible storages
@@ -60,7 +61,8 @@ some item is in both: general storage → iron plate storage is offered, iron pl
 
 The network as cards on a 10 × 12 grid, with a wire per link in any direction (out of the source's right side, into the target's left), its
 order at the start. Drag a card to move it (onto another card: they swap), drag from a card's ▸ port onto another card to link them, and drag
-a node from the tray onto a cell to add it. Clicking a card shows what it holds, its links, its split and Take out of the network.
+a node from the tray onto a cell to add it. Clicking a card shows what it holds, its links, its split, Pick up and Take out of the network; with
+no card picked the box lists the haulers and what each is doing. The toolbar has Rescan, the haulers' count and Assign selected.
 
 **Add a copy** puts another card of the picked node (marked ⧉ copy) in the free cell nearest its own, up to 8 copies; **Remove copy** takes
 the picked copy off. A copy is the same node: links from or to any of its cards are its links, and each link's wire joins the closest cards of
