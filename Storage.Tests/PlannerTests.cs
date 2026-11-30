@@ -31,6 +31,56 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void Top_left_first_starts_every_trip_at_the_top_left_card()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("crate", true);
+        network.SetActive("a", true);
+        network.SetActive("b", true);
+        network.Place("crate", 0, 1);
+        network.AddCopy("crate", 0, 2);
+        network.Link("crate", "a");
+        network.Link("crate", "b", 1);
+        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 50));
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        var b = Node("b", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        Trip Next() => HaulPlanner.Plan(Input(network, null, null, Storehouse(), crate, a, b), Vector3.Zero, 20)!;
+
+        Assert.Equal(FlowOrder.WholeGrid, network.Order);
+        network.Cursor = Next().Step;
+        Assert.Equal([new Drop("b", 20)], Next().Drops);
+
+        network.Order = FlowOrder.TopLeftFirst;
+        Assert.Equal([new Drop("a", 20)], Next().Drops);
+        network.Cursor = Next().Step;
+        Assert.Equal([new Drop("a", 20)], Next().Drops);
+    }
+
+    [Fact]
+    public void A_higher_filter_tier_never_jumps_the_grid_order()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("wheat", true);
+        network.SetActive("crate", true);
+        network.SetActive("a", true);
+        network.Place("wheat", 0, 0);
+        network.Place("crate", 0, 1);
+        network.Link("wheat", House);
+        network.Link("crate", "a");
+        var filter = new StorehouseFilter();
+        filter.Put(FilterScope.Item, "wheat", StoragePriority.Critical, Catalog);
+        var wheat = Node("wheat", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("wheat", 50));
+        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 50));
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        Trip Next() => HaulPlanner.Plan(Input(network, filter, null, Storehouse(), wheat, crate, a), Vector3.Zero, 20)!;
+
+        network.Cursor = Next().Step;
+        Assert.Equal([new Drop("a", 20)], Next().Drops);
+        network.Cursor = Next().Step;
+        Assert.Equal("wheat", Next().Record);
+    }
+
+    [Fact]
     public void Copies_linked_to_different_targets_take_turns_round_the_grid()
     {
         var network = new HaulingNetwork(House);

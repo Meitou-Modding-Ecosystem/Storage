@@ -143,6 +143,7 @@ public sealed class NetworkTests
         state.Network.Link("a", "b");
         state.Network.SetActive("a", true);
         state.Network.Cursor = 23;
+        state.Network.Order = FlowOrder.TopLeftFirst;
         state.Network.Place("b", 3, 4);
         state.Network.AddCopy("b", 6, 1);
         state.Network.AddCopy("b", 7, 2);
@@ -160,6 +161,7 @@ public sealed class NetworkTests
         var a = read.Network.Node("a");
         Assert.True(a.Active);
         Assert.Equal(23, read.Network.Cursor);
+        Assert.Equal(FlowOrder.TopLeftFirst, read.Network.Order);
         Assert.Equal((3, 4), (read.Network.Node("b").Column, read.Network.Node("b").Row));
         Assert.Equal([(6, 1), (7, 2)], read.Network.Node("b").Copies);
         Assert.True(read.Network.Node("b").PickUp);

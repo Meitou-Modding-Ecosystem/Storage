@@ -261,11 +261,13 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         var trip = errand.Trip;
         int picked = Carrying.Pick(world, carried, trip.From, trip.Record, trip.Count);
         errand.Picked = true;
+
+        // the card has had its turn even when its goods were gone, so the round goes on past it
+        if (trip.Step >= 0) served(errand.Storehouse, trip.Step);
         if (picked <= 0) return false;
 
         errand.Trip = trip.Cut(picked);
         Note(world.Characters.IdOf(slot), trip.Record, trip.Type);
-        if (trip.Step >= 0) served(errand.Storehouse, trip.Step);
 
         return true;
     }

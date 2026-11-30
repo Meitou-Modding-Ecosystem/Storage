@@ -123,6 +123,9 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
             case PlaceNodeCommand p when IsStorehouse(world, p.Storehouse):
                 State(p.Storehouse).Network.Place(p.Node, p.Column, p.Row, p.Card);
                 break;
+            case SetFlowOrderCommand o when IsStorehouse(world, o.Storehouse):
+                State(o.Storehouse).Network.Order = o.Order;
+                break;
             case SetPickUpCommand u when IsStorehouse(world, u.Storehouse):
                 State(u.Storehouse).Network.SetPickUp(u.Node, u.PickUp);
                 break;

@@ -66,6 +66,9 @@ public sealed class NetworkTab : IWindowTab
         "different place. Each copy is its own step, so the haulers send to the first copy's target, then the next copy's, and",
         "so on, round and round: A, B, C, as many as you have copies.",
         "",
+        "Order (in the toolbar): \"whole grid in turn\" has all the haulers go through every card before starting over;",
+        "\"top left first\" starts every trip at the top left again, so the first card with something to carry always goes first.",
+        "",
         "A card with several links fills them in its order (↑ in the details moves one earlier): the first with room first.",
         "",
         "Links into this storehouse follow its Storage filters, and a higher filter tier goes first. With nothing to carry on",
@@ -91,15 +94,31 @@ public sealed class NetworkTab : IWindowTab
     }
 
     /// <summary>
-    /// Help, Rescan, the network's summary, the haulers' count and Assign selected.
+    /// The haulers' order toggle: a press switches between working the whole grid in turn and starting at the top left every time.
+    /// </summary>
+    static UiNode OrderButton(Kit kit, FlowOrder order, float left, float top, float width, float height)
+    {
+        var next = order == FlowOrder.WholeGrid ? FlowOrder.TopLeftFirst : FlowOrder.WholeGrid;
+        return kit.Button(OrderCaption(order), Kit.Args("n-order", next.ToString()), left, top, width, height);
+    }
+
+    /// <summary>
+    /// The order toggle's caption for <paramref name="order"/>.
+    /// </summary>
+    public static string OrderCaption(FlowOrder order) =>
+        order == FlowOrder.WholeGrid ? "Order: whole grid in turn" : "Order: top left first";
+
+    /// <summary>
+    /// Help, Rescan, the haulers' order, the network's summary, the haulers' count and Assign selected.
     /// </summary>
     void Toolbar(UiNode body, Kit kit, StorehouseView view, float width)
     {
         body.Children.Add(kit.Button(_help ? "Close help" : "Help", Kit.Args("n-help"), 0, 2, 90, 28, style: _help ? kit.Keys.TabOn : null));
         body.Children.Add(kit.Button("Rescan", Kit.Args("n-rescan"), 96, 2, 90, 28));
+        body.Children.Add(OrderButton(kit, view.Network.Order, 192, 2, 210, 28));
         int active = view.Nodes.Count(n => view.Network.IsActive(n.Site));
-        string summary = $"{view.Nodes.Count} storages and machines in range, {active} in the network, {view.Network.ActiveLinks.Count()} links.";
-        body.Children.Add(kit.Label(summary, 196, 2, width - 196 - 330, 28, kit.Keys.Hint));
+        string summary = $"{view.Nodes.Count} in range, {active} in the network, {view.Network.ActiveLinks.Count()} links.";
+        body.Children.Add(kit.Label(summary, 410, 2, width - 410 - 330, 28, kit.Keys.Hint));
         body.Children.Add(kit.Label($"Haulers {view.Haulers.Count}/{HaulerJobs.MaxHaulers}", width - 320, 2, 110, 28, kit.Keys.Head));
         body.Children.Add(kit.Button("Assign selected", Kit.Args("n-assign"), width - 200, 2, 200, 28,
             view.Haulers.Count < HaulerJobs.MaxHaulers));
@@ -163,6 +182,12 @@ public sealed class NetworkTab : IWindowTab
         string house = view.Site;
         switch (parts[0])
         {
+            case "n-order" when Enum.TryParse<FlowOrder>(parts[1], out var order):
+                _window.Send(new SetFlowOrderCommand(house, order) { Tick = 0 });
+                _window.Tell(order == FlowOrder.WholeGrid
+                    ? "Haulers now work through the whole grid before any card comes up again."
+                    : "Haulers now start at the top left card every trip.");
+                return true;
             case "n-rescan": _window.Send(new RescanCommand(house) { Tick = 0 }); _window.Tell("Checking the network now."); return true;
             case "n-assign": _window.Send(new AssignHaulersCommand(house) { Tick = 0 }); return true;
             case "n-active": _window.Send(new SetNodeActiveCommand(house, parts[1], parts[2] == "1") { Tick = 0 }); return true;

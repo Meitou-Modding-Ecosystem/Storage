@@ -40,32 +40,44 @@ public static class HaulPlanner
     #region Links
 
     /// <summary>
-    /// The best trip down the network's links; null for none. The cards are tried from the one after the last served, in reading order and round
-    /// again, so a node with several cards (copies) linked to different targets sends to each in turn: the grid's A, B, C.
+    /// The next trip down the network's links; null for none. The cards are tried from the one after the last served, in reading order and round
+    /// again, and the first card with something to carry goes, so every card has its turn before any comes up again and a node with several
+    /// cards (copies) linked to different targets sends to each in turn: the grid's A, B, C. With <see cref="FlowOrder.TopLeftFirst"/> they are
+    /// tried from the top left every time instead. Within a card the stock with the highest storehouse filter tier goes first.
     /// </summary>
     static Trip? LinkTrip(PlanInput input, int budget)
     {
         var order = input.Network.SendingOrder();
         if (order.Count == 0) return null;
 
-        int start = Math.Max(0, order.FindIndex(c => c.Position > input.Network.Cursor));
-        Trip? best = null;
-        var bestRank = StoragePriority.Forbidden;
+        int start = input.Network.Order == FlowOrder.TopLeftFirst ? 0 : Math.Max(0, order.FindIndex(c => c.Position > input.Network.Cursor));
         for (int k = 0; k < order.Count; k++)
         {
             var (from, card, position) = order[(start + k) % order.Count];
             if (!input.Nodes.TryGetValue(from, out var source)) continue;
 
-            foreach (var stock in source.Holds)
-            {
-                if (CardTrip(input, source, card, position, stock, budget) is not { } trip) continue;
+            if (BestOfCard(input, source, card, position, budget) is { } trip) return trip;
+        }
 
-                var rank = Rank(input, trip);
-                if (best is not null && rank <= bestRank) continue;
+        return null;
+    }
 
-                best = trip;
-                bestRank = rank;
-            }
+    /// <summary>
+    /// The card's trip of the stock with the highest storehouse filter tier; null when it has nothing to carry now.
+    /// </summary>
+    static Trip? BestOfCard(PlanInput input, NodeView source, int card, int position, int budget)
+    {
+        Trip? best = null;
+        var bestRank = StoragePriority.Forbidden;
+        foreach (var stock in source.Holds)
+        {
+            if (CardTrip(input, source, card, position, stock, budget) is not { } trip) continue;
+
+            var rank = Rank(input, trip);
+            if (best is not null && rank <= bestRank) continue;
+
+            best = trip;
+            bestRank = rank;
         }
 
         return best;

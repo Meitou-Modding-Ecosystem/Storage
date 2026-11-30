@@ -3,6 +3,23 @@ using Meitou.Simulation;
 namespace Storage.Network;
 
 /// <summary>
+/// How a storehouse's haulers go through the flow grid's cards (all of them share one order).
+/// </summary>
+public enum FlowOrder : byte
+{
+    /// <summary>
+    /// Each trip starts looking at the card after the last one served, in reading order, round to the top again: the haulers work the whole grid
+    /// before any card comes up again.
+    /// </summary>
+    WholeGrid,
+
+    /// <summary>
+    /// Each trip starts looking at the top left card again: the first card in reading order with work always goes first.
+    /// </summary>
+    TopLeftFirst,
+}
+
+/// <summary>
 /// One link of a hauling network: units go from <see cref="From"/> to <see cref="To"/> (site ids), only units both ends can hold
 /// (<see cref="ItemSet"/>). <see cref="Card"/> is the card of <see cref="From"/> on the grid the link leaves from (0 its own, 1 and up a copy): the
 /// grid is worked card by card in reading order, so a node with links from several cards sends to each in turn.
@@ -101,6 +118,11 @@ public sealed class HaulingNetwork(string storehouse)
     /// top again. -1 before the first.
     /// </summary>
     public int Cursor { get; set; } = -1;
+
+    /// <summary>
+    /// Where each trip's search starts: after the last card served (the haulers go through the whole grid in turn) or at the top left every time.
+    /// </summary>
+    public FlowOrder Order { get; set; }
 
     /// <summary>
     /// The links, in order.
@@ -302,7 +324,7 @@ public sealed class HaulingNetwork(string storehouse)
     /// </summary>
     public HaulingNetwork Copy()
     {
-        var copy = new HaulingNetwork(Storehouse) { Cursor = Cursor };
+        var copy = new HaulingNetwork(Storehouse) { Cursor = Cursor, Order = Order };
         foreach (var (site, node) in _nodes) copy.Load(site, node.Copy());
         foreach (var link in _links) copy.Load(link);
         return copy;
@@ -315,6 +337,7 @@ public sealed class HaulingNetwork(string storehouse)
     {
         hasher.Add(Rng.StableHash(Storehouse));
         hasher.Add(Cursor);
+        hasher.Add((int)Order);
         foreach (var (site, node) in _nodes)
         {
             hasher.Add(Rng.StableHash(site));
