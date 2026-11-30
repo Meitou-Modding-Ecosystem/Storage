@@ -38,9 +38,10 @@ public sealed record CopyNodeCommand(string Storehouse, string Node, bool Add, i
 
 /// <summary>
 /// Adds a link (and puts both ends in the network) or removes it; <see cref="Step"/> other than 0 moves it earlier or later among its source's
-/// links instead.
+/// links instead; <see cref="Slot"/> 0 and up (with <see cref="Add"/>) sets the source's link of that number instead (an odd / even card's A, B...,
+/// <see cref="HaulingNetwork.SetSlot"/>).
 /// </summary>
-public sealed record LinkCommand(string Storehouse, string From, string To, bool Add, int Step = 0) : SimCommand;
+public sealed record LinkCommand(string Storehouse, string From, string To, bool Add, int Step = 0, int Slot = -1) : SimCommand;
 
 /// <summary>
 /// Scans a storehouse's network now (the window's Rescan button).

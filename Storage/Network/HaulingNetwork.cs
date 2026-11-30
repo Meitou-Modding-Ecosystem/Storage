@@ -180,6 +180,29 @@ public sealed class HaulingNetwork(string storehouse)
     }
 
     /// <summary>
+    /// Points a source's link number <paramref name="slot"/> (0 is its first: A on an odd / even card) at <paramref name="to"/>, keeping its place
+    /// in the order: the link there now is retargeted, or, when <paramref name="to"/> is already another of its links, the two swap targets. A
+    /// slot past the source's links adds the link at the end (nothing when it is already there). False for a link to itself, a slot below 0, or
+    /// a full network.
+    /// </summary>
+    public bool SetSlot(string from, int slot, string to)
+    {
+        if (from == to || slot < 0) return false;
+
+        var mine = new List<int>();
+        for (int i = 0; i < _links.Count; i++)
+            if (_links[i].From == from) mine.Add(i);
+
+        int existing = _links.IndexOf(new NetworkLink(from, to));
+        if (slot >= mine.Count) return existing >= 0 || Link(from, to);
+
+        int at = mine[slot];
+        if (existing >= 0 && existing != at) _links[existing] = _links[at];
+        _links[at] = new NetworkLink(from, to);
+        return true;
+    }
+
+    /// <summary>
     /// Removes a link; false when it was not there.
     /// </summary>
     public bool Unlink(string from, string to) => _links.Remove(new NetworkLink(from, to));
