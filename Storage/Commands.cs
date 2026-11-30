@@ -16,11 +16,6 @@ public sealed record SetFilterCommand(string Storehouse, FilterScope Scope, stri
 public sealed record SetNodeActiveCommand(string Storehouse, string Node, bool Active) : SimCommand;
 
 /// <summary>
-/// Sets how a node of a storehouse's network shares what it sends.
-/// </summary>
-public sealed record SetSplitCommand(string Storehouse, string Node, SplitMode Split) : SimCommand;
-
-/// <summary>
 /// Ticks or clears a node's Pick up loose items box: the storehouse's haulers bring loose items it takes to it.
 /// </summary>
 public sealed record SetPickUpCommand(string Storehouse, string Node, bool PickUp) : SimCommand;
@@ -37,11 +32,10 @@ public sealed record PlaceNodeCommand(string Storehouse, string Node, int Column
 public sealed record CopyNodeCommand(string Storehouse, string Node, bool Add, int Column = 0, int Row = 0, int Card = 0) : SimCommand;
 
 /// <summary>
-/// Adds a link (and puts both ends in the network) or removes it; <see cref="Step"/> other than 0 moves it earlier or later among its source's
-/// links instead; <see cref="Slot"/> 0 and up (with <see cref="Add"/>) sets the source's link of that number instead (an odd / even card's A, B...,
-/// <see cref="HaulingNetwork.SetSlot"/>).
+/// Adds a link from card <see cref="Card"/> of <see cref="From"/> (0 its own, 1 and up a copy; it puts both ends in the network) or removes it;
+/// <see cref="Step"/> other than 0 moves it earlier or later among that card's links instead.
 /// </summary>
-public sealed record LinkCommand(string Storehouse, string From, string To, bool Add, int Step = 0, int Slot = -1) : SimCommand;
+public sealed record LinkCommand(string Storehouse, string From, string To, bool Add, int Step = 0, int Card = 0) : SimCommand;
 
 /// <summary>
 /// Scans a storehouse's network now (the window's Rescan button).

@@ -66,7 +66,7 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
     void SearchBar(UiNode body, Kit kit, float width)
     {
         body.Children.Add(kit.Label("Search", 0, 0, 60, 26, kit.Keys.Head));
-        body.Children.Add(kit.TextBox("storage-inventory-search", _search, Kit.Args("i-search"), 64, 0, 320, 26));
+        body.Children.Add(kit.TextBox("storage-inventory-search", _search, Kit.Args("i-search"), 64, 0, 320, 26, field: true));
         body.Children.Add(kit.Button((_regex ? "☑" : "☐") + " Regex", Kit.Args("i-regex"), 394, 1, 90, 24));
         body.Children.Add(kit.Button("Item names", Kit.Args("i-by", "0"), 494, 1, 120, 24, style: _byContainer ? kit.Keys.Tab : kit.Keys.TabOn));
         body.Children.Add(kit.Button("Container names", Kit.Args("i-by", "1"), 618, 1, 140, 24, style: _byContainer ? kit.Keys.TabOn : kit.Keys.Tab));

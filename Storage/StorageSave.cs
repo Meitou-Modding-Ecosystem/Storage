@@ -7,16 +7,17 @@ namespace Storage;
 
 /// <summary>
 /// The mod's save (docs/storage.md "Save"): per storehouse, its filter levels, its network's node settings and links, in the mod's sidecar file.
-/// Version 3: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its nodes (site, active, split,
-/// turn, column, row, a count of grid copies and each one's column and row, then pick up) and its links (from, to). Version 2 has no pick up
-/// (the storehouse's on, the rest off), version 1 neither that nor copies.
+/// Version 4: a count of storehouses, then each storehouse's site id, its filter entries (scope, key, level), its network's cursor, its nodes
+/// (site, active, column, row, a count of grid copies and each one's column and row, then pick up) and its links (from, to, card). Versions 1 to
+/// 3 have no cursor or link card (the own card's) and a split byte and a turn after active, both dropped; version 2 has no pick up (the
+/// storehouse's on, the rest off), version 1 neither that nor copies.
 /// </summary>
 public static class StorageSave
 {
     /// <summary>
     /// The format version written.
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>
     /// Writes the storehouses' settings.
@@ -91,13 +92,12 @@ public static class StorageSave
     /// </summary>
     static void WriteNetwork(BinaryWriter w, HaulingNetwork network)
     {
+        w.Write(network.Cursor);
         w.Write(network.Nodes.Count);
         foreach (var (site, node) in network.Nodes)
         {
             w.Write(site);
             w.Write(node.Active);
-            w.Write((byte)node.Split);
-            w.Write(node.Turn);
             w.Write(node.Column);
             w.Write(node.Row);
             w.Write(node.Copies.Count);
@@ -115,6 +115,7 @@ public static class StorageSave
         {
             w.Write(link.From);
             w.Write(link.To);
+            w.Write(link.Card);
         }
     }
 
@@ -123,11 +124,19 @@ public static class StorageSave
     /// </summary>
     static void ReadNetwork(BinaryReader r, HaulingNetwork network, int version)
     {
+        if (version >= 4) network.Cursor = r.ReadInt32();
         int nodes = r.ReadInt32();
         for (int k = 0; k < nodes; k++)
         {
             string site = r.ReadString();
-            var node = new NodeSettings { Active = r.ReadBoolean(), Split = (SplitMode)r.ReadByte(), Turn = r.ReadInt64(), Column = r.ReadInt32() };
+            var node = new NodeSettings { Active = r.ReadBoolean() };
+            if (version < 4)
+            {
+                r.ReadByte();   // the split of versions 1 to 3, gone: copies split a node's links now
+                r.ReadInt64();  // its turn
+            }
+
+            node.Column = r.ReadInt32();
             node.Row = r.ReadInt32();
             if (version >= 2) ReadCopies(r, node);
             node.PickUp = version >= 3 ? r.ReadBoolean() : site == network.Storehouse;
@@ -135,7 +144,11 @@ public static class StorageSave
         }
 
         int links = r.ReadInt32();
-        for (int k = 0; k < links; k++) network.Load(new NetworkLink(r.ReadString(), r.ReadString()));
+        for (int k = 0; k < links; k++)
+        {
+            string from = r.ReadString(), to = r.ReadString();
+            network.Load(new NetworkLink(from, to, version >= 4 ? r.ReadInt32() : 0));
+        }
     }
 
     /// <summary>

@@ -41,21 +41,34 @@ public sealed class NetworkTests
     }
 
     [Fact]
-    public void A_split_port_sets_its_own_link_and_keeps_the_order()
+    public void Removing_a_copy_takes_its_links_and_moves_the_later_copies_links_down()
     {
         var network = new HaulingNetwork(House);
+        network.AddCopy("a", 1, 1);
+        network.AddCopy("a", 2, 2);
         network.Link("a", "x");
-        network.Link("b", "y");
+        network.Link("a", "y", 1);
+        network.Link("a", "z", 2);
 
-        // B (slot 1) past the source's links adds it; A (slot 0) is retargeted in place.
-        Assert.True(network.SetSlot("a", 1, "z"));
-        Assert.True(network.SetSlot("a", 0, "w"));
-        Assert.Equal([new NetworkLink("a", "w"), new NetworkLink("b", "y"), new NetworkLink("a", "z")], network.Links);
+        network.RemoveCopy("a", 1);
 
-        // Pointing A at B's target swaps the two.
-        Assert.True(network.SetSlot("a", 0, "z"));
-        Assert.Equal([new NetworkLink("a", "z"), new NetworkLink("b", "y"), new NetworkLink("a", "w")], network.Links);
-        Assert.False(network.SetSlot("a", 0, "a"));
+        Assert.Equal([new NetworkLink("a", "x"), new NetworkLink("a", "z", 1)], network.Links);
+    }
+
+    [Fact]
+    public void The_grid_is_worked_by_rows_then_columns_card_by_card()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("a", true);
+        network.SetActive("b", true);
+        network.Place("a", 5, 2);
+        network.AddCopy("a", 0, 3);
+        network.Place("b", 9, 0);
+        network.Link("a", "b");
+        network.Link("a", House, 1);
+        network.Link("b", House);
+
+        Assert.Equal([("b", 0, 9), ("a", 0, 25), ("a", 1, 30)], network.SendingOrder());
     }
 
     [Fact]
@@ -116,14 +129,10 @@ public sealed class NetworkTests
     public void A_trip_cut_short_keeps_its_first_drops()
     {
         var place = new PickPlace(PickKind.Node, "crate", 0, default);
-        var inOrder = new Trip(place, "plate", FcsRecordType.Item, 10, [new Drop("a", 4), new Drop("b", 6)]);
-        Assert.Equal([new Drop("a", 4), new Drop("b", 2)], inOrder.Cut(6).Drops);
-
-        var sequence = new List<string> { "a", "b", "a", "b" };
-        var alternating = new Trip(place, "plate", FcsRecordType.Item, 4, Trip.Grouped(sequence), sequence);
-        var cut = alternating.Cut(3);
-        Assert.Equal(["a", "b", "a"], cut.Sequence);
-        Assert.Equal([new Drop("a", 2), new Drop("b", 1)], cut.Drops);
+        var trip = new Trip(place, "plate", FcsRecordType.Item, 10, [new Drop("a", 4), new Drop("b", 6)], 12);
+        var cut = trip.Cut(6);
+        Assert.Equal([new Drop("a", 4), new Drop("b", 2)], cut.Drops);
+        Assert.Equal(12, cut.Step);
     }
 
     [Fact]
@@ -133,11 +142,11 @@ public sealed class NetworkTests
         state.Filter.Put(Filters.FilterScope.Item, "plate", Meitou.Simulation.Items.StoragePriority.High, Catalog);
         state.Network.Link("a", "b");
         state.Network.SetActive("a", true);
-        state.Network.Node("a").Split = SplitMode.Alternate;
-        state.Network.Node("a").Turn = 7;
+        state.Network.Cursor = 23;
         state.Network.Place("b", 3, 4);
         state.Network.AddCopy("b", 6, 1);
         state.Network.AddCopy("b", 7, 2);
+        state.Network.Link("b", "a", 2);
         state.Network.SetPickUp("b", true);
         state.Network.SetPickUp(House, false);
 
@@ -150,8 +159,7 @@ public sealed class NetworkTests
         Assert.Equal(state.Network.Links, read.Network.Links);
         var a = read.Network.Node("a");
         Assert.True(a.Active);
-        Assert.Equal(SplitMode.Alternate, a.Split);
-        Assert.Equal(7, a.Turn);
+        Assert.Equal(23, read.Network.Cursor);
         Assert.Equal((3, 4), (read.Network.Node("b").Column, read.Network.Node("b").Row));
         Assert.Equal([(6, 1), (7, 2)], read.Network.Node("b").Copies);
         Assert.True(read.Network.Node("b").PickUp);
@@ -172,7 +180,7 @@ public sealed class NetworkTests
             w.Write(1);
             w.Write("b");
             w.Write(true);
-            w.Write((byte)SplitMode.InOrder);
+            w.Write((byte)0);
             w.Write(0L);
             w.Write(3);
             w.Write(4);

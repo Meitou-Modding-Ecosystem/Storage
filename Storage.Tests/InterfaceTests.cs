@@ -139,18 +139,13 @@ public sealed class InterfaceTests
     }
 
     [Fact]
-    public void Split_ports_read_A_and_B_and_carry_the_copy_number()
+    public void Cards_and_wires_read_copy_numbers_and_grid_steps()
     {
-        Assert.Equal(2, SplitLabels.Ports(0));
-        Assert.Equal(2, SplitLabels.Ports(1));
-        Assert.Equal(3, SplitLabels.Ports(5));
-        Assert.Equal(["A", "B"], new[] { SplitLabels.Port(0, 0), SplitLabels.Port(0, 1) });
-        Assert.Equal(["1A", "1B"], new[] { SplitLabels.Port(1, 0), SplitLabels.Port(1, 1) });
-        Assert.Equal("Copy 1 · storage", SplitLabels.CardLine(1, "storage", alternate: true));
-        Assert.Equal("storage · A/B", SplitLabels.CardLine(0, "storage", alternate: true));
-        Assert.Equal("storage", SplitLabels.CardLine(0, "storage", alternate: false));
-        Assert.Equal("B", SplitLabels.Order(1, alternate: true));
-        Assert.Equal("2", SplitLabels.Order(1, alternate: false));
+        Assert.Equal("Copy 1 · storage", GridLayout.CardLine(1, "storage"));
+        Assert.Equal("storage", GridLayout.CardLine(0, "storage"));
+        Assert.Equal("3", GridLayout.WireLabel(3, 1, 1));
+        Assert.Equal("3.2", GridLayout.WireLabel(3, 2, 2));
+        Assert.DoesNotContain(NetworkTab.HelpLines, l => l.Contains("A / B", StringComparison.Ordinal) || l.Contains('?'));
     }
 
     [Fact]

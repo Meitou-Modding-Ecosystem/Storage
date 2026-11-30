@@ -9,7 +9,8 @@ using static Storage.Tests.Fixtures;
 namespace Storage.Tests;
 
 /// <summary>
-/// The haulers' plans (docs/storage.md "Haulers"): links first, in their order or alternating, then gathering by tier and distance.
+/// The haulers' plans (docs/storage.md "Haulers"): links first, card by card in the grid's reading order and round again, then gathering by tier
+/// and distance.
 /// </summary>
 public sealed class PlannerTests
 {
@@ -26,54 +27,51 @@ public sealed class PlannerTests
 
         Assert.Equal(10, trip.Count);
         Assert.Equal([new Drop("a", 4), new Drop("b", 6)], trip.Drops);
-        Assert.False(trip.Alternates);
+        Assert.Equal(-1, network.Cursor);
     }
 
     [Fact]
-    public void Odd_even_sends_every_other_unit_down_each_link()
+    public void Copies_linked_to_different_targets_take_turns_round_the_grid()
     {
         var network = new HaulingNetwork(House);
-        Link(network, "crate", "odd", "even");
-        network.Node("crate").Split = SplitMode.Alternate;
-        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 5));
-        var odd = Node("odd", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 20);
-        var even = Node("even", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 20);
+        network.SetActive("crate", true);
+        network.SetActive("a", true);
+        network.SetActive("b", true);
+        network.Place("crate", 0, 1);
+        network.AddCopy("crate", 0, 2);
+        network.Link("crate", "a");
+        network.Link("crate", "b", 1);
+        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 50));
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        var b = Node("b", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        Trip Next() => HaulPlanner.Plan(Input(network, null, null, Storehouse(), crate, a, b), Vector3.Zero, 20)!;
 
-        var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), crate, odd, even), Vector3.Zero, 20)!;
-
-        Assert.Equal(["odd", "even", "odd", "even", "odd"], trip.Sequence);
-        Assert.Equal([new Drop("odd", 3), new Drop("even", 2)], trip.Drops);
+        // A, then B, then round to A: the cursor is the card last served, as a pick-up sets it.
+        var first = Next();
+        Assert.Equal([new Drop("a", 20)], first.Drops);
+        network.Cursor = first.Step;
+        var second = Next();
+        Assert.Equal([new Drop("b", 20)], second.Drops);
+        network.Cursor = second.Step;
+        Assert.Equal([new Drop("a", 20)], Next().Drops);
     }
 
     [Fact]
-    public void Odd_even_continues_from_the_sources_turn()
+    public void A_card_higher_on_the_grid_goes_first()
     {
         var network = new HaulingNetwork(House);
-        Link(network, "crate", "odd", "even");
-        network.Node("crate").Split = SplitMode.Alternate;
-        network.Node("crate").Turn = 1;
-        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 2));
-        var odd = Node("odd", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 20);
-        var even = Node("even", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 20);
+        Link(network, "low", "a");
+        Link(network, "high", "a");
+        network.Place("low", 0, 6);
+        network.Place("high", 8, 1);
+        var low = Node("low", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 5));
+        var high = Node("high", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 5));
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
 
-        var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), crate, odd, even), Vector3.Zero, 20)!;
+        var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), low, high, a), Vector3.Zero, 20)!;
 
-        Assert.Equal(["even", "odd"], trip.Sequence);
-    }
-
-    [Fact]
-    public void Odd_even_stops_at_the_first_target_without_room()
-    {
-        var network = new HaulingNetwork(House);
-        Link(network, "crate", "odd", "even");
-        network.Node("crate").Split = SplitMode.Alternate;
-        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 6));
-        var odd = Node("odd", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 1);
-        var even = Node("even", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 20);
-
-        var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), crate, odd, even), Vector3.Zero, 20)!;
-
-        Assert.Equal(["odd", "even"], trip.Sequence);
+        Assert.Equal("high", trip.From.Site);
+        Assert.Equal(18, trip.Step);
     }
 
     [Fact]

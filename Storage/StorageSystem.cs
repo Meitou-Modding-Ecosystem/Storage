@@ -94,7 +94,7 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     /// <summary>
     /// The haulers' contributor, made with the system.
     /// </summary>
-    Haulers Haulers => _haulersOnce ??= new Haulers(Plan, Turned);
+    Haulers Haulers => _haulersOnce ??= new Haulers(Plan, Served);
 
     /// <summary>
     /// The haulers' contributor once made.
@@ -119,9 +119,6 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
             case SetNodeActiveCommand a when IsStorehouse(world, a.Storehouse):
                 State(a.Storehouse).Network.SetActive(a.Node, a.Active);
                 _rescan.Add(a.Storehouse);
-                break;
-            case SetSplitCommand s when IsStorehouse(world, s.Storehouse):
-                State(s.Storehouse).Network.Node(s.Node).Split = s.Split;
                 break;
             case PlaceNodeCommand p when IsStorehouse(world, p.Storehouse):
                 State(p.Storehouse).Network.Place(p.Node, p.Column, p.Row, p.Card);
@@ -149,17 +146,17 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     {
         if (link.Step != 0)
         {
-            network.Move(link.From, link.To, link.Step);
+            network.Move(link.From, link.To, link.Step, link.Card);
             return;
         }
 
         if (!link.Add)
         {
-            network.Unlink(link.From, link.To);
+            network.Unlink(link.From, link.To, link.Card);
             return;
         }
 
-        if (!(link.Slot >= 0 ? network.SetSlot(link.From, link.Slot, link.To) : network.Link(link.From, link.To))) return;
+        if (!network.Link(link.From, link.To, link.Card)) return;
 
         network.SetActive(link.From, true);
         network.SetActive(link.To, true);
@@ -258,11 +255,11 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     }
 
     /// <summary>
-    /// An alternating source sent units: its turn moves on.
+    /// A hauler picked up a link trip's units: the network's cursor moves to its card, so the next trip looks from the card after it.
     /// </summary>
-    void Turned(string storehouse, string source, long units)
+    void Served(string storehouse, int position)
     {
-        if (_storehouses.TryGetValue(storehouse, out var state)) state.Network.Node(source).Turn += units;
+        if (_storehouses.TryGetValue(storehouse, out var state)) state.Network.Cursor = position;
     }
 
     #endregion

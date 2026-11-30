@@ -57,7 +57,7 @@ public sealed class Errand(int job, string storehouse, Trip trip)
 /// (<see cref="HaulPlanner"/>), starts it on the job's row and the system's serial step walks it on: pick up, then each drop-off, then anything
 /// left over back into the storehouse.
 /// </summary>
-public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string, string, long> turned) : IJobSource
+public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string, int> served) : IJobSource
 {
     #region Errands
 
@@ -252,7 +252,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     }
 
     /// <summary>
-    /// Picks the trip's units up and cuts the trip to what was picked; an alternating source's turn moves on by them. False when nothing was picked.
+    /// Picks the trip's units up and cuts the trip to what was picked; a link trip moves the network's cursor to its card. False when nothing was picked.
     /// </summary>
     bool PickUp(World world, int slot, Errand errand)
     {
@@ -265,7 +265,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
 
         errand.Trip = trip.Cut(picked);
         Note(world.Characters.IdOf(slot), trip.Record, trip.Type);
-        if (trip.Alternates) turned(errand.Storehouse, trip.From.Site, picked);
+        if (trip.Step >= 0) served(errand.Storehouse, trip.Step);
 
         return true;
     }
