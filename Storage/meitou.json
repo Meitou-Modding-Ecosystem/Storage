@@ -2,7 +2,7 @@
   "id": "storage",
   "version": "0.1.18",
   "apiVersion": 3,
-  "gameVersion": ">=0.25.1",
+  "gameVersion": ">=0.26.2",
   "assemblies": [
     "Storage.dll"
   ],
