@@ -119,6 +119,14 @@ public sealed class NetworkTests
     }
 
     [Fact]
+    public void A_storehouse_reaches_just_past_its_outpost()
+    {
+        // A new outpost (125 m) reaches 155 m from its centre; a storehouse with no outpost 150 m round itself.
+        Assert.Equal(1550f, NetworkScan.Area(System.Numerics.Vector3.Zero, 1250).Radius);
+        Assert.Equal((System.Numerics.Vector3.Zero, 1250 + NetworkScan.Margin), NetworkScan.Area(System.Numerics.Vector3.Zero, 1250));
+    }
+
+    [Fact]
     public void Move_swaps_a_link_with_its_sources_previous_or_next()
     {
         var network = new HaulingNetwork(House);
