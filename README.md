@@ -1,7 +1,7 @@
 # Storage
 
 A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod: an Edo-period granary storehouse with a large general
-inventory, storage filters, up to three Storehouse haulers and a hauling network that links the storages and machines within 1500 m.
+inventory, storage filters, up to three Storehouse haulers and a hauling network that links the storages and machines in its outpost.
 GPL-3.0-or-later. What it does and how: [docs/storage.md](docs/storage.md).
 
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).

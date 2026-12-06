@@ -325,6 +325,23 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void Loose_items_beyond_the_reach_of_the_pick_up_node_are_left()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetPickUp(House, false);
+        network.SetActive("hemp", true);
+        network.SetPickUp("hemp", true);
+        network.Place("hemp", 0, 0);
+        var hemp = Node("hemp", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var far = new List<GatherSource> { Ground(1, "plate", hemp.Position + new Vector3(1001, 0, 0)) };
+        var near = new List<GatherSource> { Ground(2, "plate", hemp.Position + new Vector3(999, 0, 0)) };
+
+        Assert.Null(HaulPlanner.Plan(Input(network, null, far, Storehouse(), hemp) with { LooseReach = 1000 }, Vector3.Zero, 20));
+        var trip = HaulPlanner.Plan(Input(network, null, near, Storehouse(), hemp) with { LooseReach = 1000 }, Vector3.Zero, 20)!;
+        Assert.Equal(2, trip.From.Ground);
+    }
+
+    [Fact]
     public void A_pick_up_step_with_nothing_lying_around_passes_its_turn()
     {
         var network = new HaulingNetwork(House);
