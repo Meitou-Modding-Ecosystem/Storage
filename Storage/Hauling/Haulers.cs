@@ -171,15 +171,55 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     }
 
     /// <summary>
-    /// The hauler's next trip: units it carries put away first, else the planner's trip.
+    /// The hauler's next trip: units it carries for the job put away first; then, at the end of a round of the grid (the planner's trip starts the
+    /// grid over, or the grid has nothing to carry), its own inventory flushed as the game's Ditch resources would
+    /// (<see cref="Ditchable"/>, <see cref="HaulPlanner.EndsRound"/>); else the planner's trip.
     /// </summary>
     Trip? Next(World world, int slot, string storehouse)
     {
         if (plans(world, storehouse) is not { } input || world.Characters.Cold(slot)?.Inventory is not { } carried) return null;
 
         var at = world.Characters.Next[slot].Position;
-        var left = Carried(world.Characters.IdOf(slot)).Select(r => (r.Key, r.Value, Carrying.Count(carried, r.Key)));
-        return PutAway(input, at, left) ?? HaulPlanner.Plan(input, at, HaulPlanner.MaxUnits);
+        var jobRecords = Carried(world.Characters.IdOf(slot)).ToList();
+        var left = jobRecords.Select(r => (r.Key, r.Value, Carrying.Count(carried, r.Key)));
+        if (PutAway(input, at, left) is { } putAway) return putAway;
+
+        var trip = HaulPlanner.Plan(input, at, HaulPlanner.MaxUnits);
+        if (!HaulPlanner.EndsRound(input, trip)) return trip;
+
+        var job = jobRecords.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+        return PutAway(input, at, Ditchable(carried).Where(d => !job.Contains(d.Record)), toGround: false) ?? trip;
+    }
+
+    /// <summary>
+    /// What the game's Ditch resources (row 242) carries off a character's inventory, by record: ITEMs of item function 0 (goods, resources) or 15
+    /// (raw food), and food (function 3) but the first, so the hauler keeps a meal; weapons, armour, kits and backpacks stay.
+    /// </summary>
+    public static List<(string Record, FcsRecordType Type, int Count)> Ditchable(Meitou.Simulation.Items.Inventory inventory)
+    {
+        var counts = new List<(string Record, FcsRecordType Type, int Count)>();
+        bool fed = false;
+        foreach (var item in inventory.All())
+        {
+            if (item.Type != FcsRecordType.Item || item.Contents is not null) continue;
+
+            int units = item.Quantity;
+            if (item.ItemFunction == Meitou.Simulation.Items.FeedSystem.FoodFunction)
+            {
+                if (!fed)
+                {
+                    fed = true;
+                    continue;
+                }
+            }
+            else if (item.ItemFunction is not (0 or Meitou.Simulation.Items.FeedSystem.RawFoodFunction)) continue;
+
+            int at = counts.FindIndex(c => c.Record == item.Record);
+            if (at < 0) counts.Add((item.Record, item.Type, units));
+            else counts[at] = counts[at] with { Count = counts[at].Count + units };
+        }
+
+        return counts;
     }
 
     /// <summary>
@@ -191,9 +231,11 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     /// A trip that takes the units the hauler still carries for its job (left over from an earlier trip, when a target took fewer than planned):
     /// into the storehouse while it takes them, else into the network's node nearest the hauler that takes them, else into the nearest storage or
     /// machine in range that does (as the game's Ditch resources looks for a storage), else onto the ground at the storehouse, so a hauler never
-    /// stays loaded; null when it carries none.
+    /// stays loaded; null when it carries none. With <paramref name="toGround"/> false (a flush of the hauler's own things) nothing goes on the
+    /// ground: a record no storage takes stays carried.
     /// </summary>
-    public static Trip? PutAway(PlanInput input, Vector3 at, IEnumerable<(string Record, FcsRecordType Type, int Count)> carried)
+    public static Trip? PutAway(PlanInput input, Vector3 at, IEnumerable<(string Record, FcsRecordType Type, int Count)> carried,
+        bool toGround = true)
     {
         if (!input.Nodes.TryGetValue(input.Network.Storehouse, out var storehouse)) return null;
 
@@ -203,6 +245,8 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
             if (count <= 0) continue;
 
             var (target, room) = LeftoverTarget(input, storehouse, at, record, type);
+            if (target is null && !toGround) continue;
+
             int units = target is null ? count : Math.Min(count, room);
             return new Trip(here with { Position = target?.Position ?? storehouse.Position }, record, type, units,
                 [new Drop(target?.Site ?? Ground, units)]);
