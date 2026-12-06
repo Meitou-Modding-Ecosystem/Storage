@@ -36,4 +36,16 @@ public sealed class StorageSettings
     /// </summary>
     [Setting("Haulers gather loose items", Hint = "Storehouse haulers pick up items lying on the ground within range for the storages whose Pick up box is ticked.")]
     public bool GatherGround { get; set; } = true;
+
+    /// <summary>
+    /// The mod version the player last saw the What's new window at (or started with), kept in <c>meitou.user.json</c>; empty before. Never
+    /// shown on the settings page (<see cref="Hidden"/>).
+    /// </summary>
+    [Setting("What's new seen at", VisibleWhen = nameof(Hidden))]
+    public string SeenVersion { get; set; } = "";
+
+    /// <summary>
+    /// Always false: hides <see cref="SeenVersion"/> from the settings page.
+    /// </summary>
+    public bool Hidden => false;
 }

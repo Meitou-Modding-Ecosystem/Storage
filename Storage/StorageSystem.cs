@@ -31,8 +31,21 @@ public sealed class StorehouseState(string site)
 /// The mod's system (docs/storage.md): each storehouse's filters and network, the scans of its range, the haulers' errands, the game's storage
 /// searches kept to the filters, the views the window reads, and the save.
 /// </summary>
-public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IModSaveData, IChooserOwner, IStorageFilter, IStoragePriority
+public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IModSaveData, IChooserOwner, IStorageFilter, IStoragePriority,
+    IWorldReady
 {
+    /// <summary>
+    /// Null until the world is ready, then whether it came from a save (the What's new window waits for it). Any thread reads it.
+    /// </summary>
+    public bool? ReadyFrom { get; private set; }
+
+    /// <summary>
+    /// Whether the loaded save had the mod's data: the player played the mod before.
+    /// </summary>
+    public bool PlayedBefore { get; private set; }
+
+    public void Ready(World world, bool fromSave) => ReadyFrom = fromSave;
+
     #region State
 
     /// <summary>
@@ -360,6 +373,7 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     public void Read(Stream stream)
     {
         _storehouses.Clear();
+        PlayedBefore = true;
         var states = StorageSave.Read(stream, out var carried);
         foreach (var state in states) _storehouses[state.Network.Storehouse] = state;
         Haulers.Load(carried);
