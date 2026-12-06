@@ -53,8 +53,11 @@ guide. The installer downloads steamcmd to `%LOCALAPPDATA%\WorkshopWatcher\steam
    ```
 
    `$Work\$Mod` now holds `$Mod.dll`, `meitou.json` and `$Mod.mod`.
-2. Save the item's preview image as `$Work\preview.png`: PNG or JPG, under 1 MB, square (512 x 512 pixels works). Use exactly that
-   name, or change `previewfile` in step 4 to match.
+2. Download the item's preview image, `$Mod/preview.png` in the repo (PNG, 640 x 640, under Steam's 1 MB limit), into `$Work`:
+
+   ```powershell
+   Invoke-WebRequest "https://raw.githubusercontent.com/$Repo/$Slug-v$Version/$Mod/preview.png" -OutFile "$Work\preview.png"
+   ```
 3. Check both paths. Each line must print `True`:
 
    ```powershell

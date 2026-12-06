@@ -228,14 +228,22 @@ public sealed class HaulingNetwork(string storehouse)
     }
 
     /// <summary>
-    /// The cards active links leave from, in reading order (ties: by site, then card): the order the haulers work the grid in.
+    /// The haulers' steps in reading order (ties: by site, then card): each card active links leave from, and the own card of each node on the grid
+    /// that picks up loose items, linked or not (gathering is a step of its own).
     /// </summary>
     public List<(string Site, int Card, int Position)> SendingOrder() =>
     [
-        .. ActiveLinks.Select(l => (l.From, Card: CardOf(l))).Distinct()
+        .. ActiveLinks.Select(l => (l.From, Card: CardOf(l)))
+            .Concat(PickUpCards())
+            .Distinct()
             .Select(c => (c.From, c.Card, Position(c.From, c.Card)))
             .OrderBy(c => c.Item3).ThenBy(c => c.From, StringComparer.Ordinal).ThenBy(c => c.Card),
     ];
+
+    /// <summary>
+    /// The own card of each node placed on the grid that picks up loose items.
+    /// </summary>
+    IEnumerable<(string From, int Card)> PickUpCards() => PickUpNodes.Where(s => Position(s, 0) < GridColumns * MaxRows).Select(s => (s, 0));
 
     /// <summary>
     /// The active links one card sends down, in the player's order.
