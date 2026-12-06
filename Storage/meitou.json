@@ -1,8 +1,8 @@
 {
   "id": "storage",
-  "version": "0.1.17",
+  "version": "0.1.21",
   "apiVersion": 3,
-  "gameVersion": ">=0.24.4",
+  "gameVersion": ">=0.26.3",
   "assemblies": [
     "Storage.dll"
   ],

@@ -214,6 +214,47 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void A_round_ends_when_the_grid_starts_over_or_has_nothing_to_carry()
+    {
+        var network = new HaulingNetwork(House);
+        var input = Input(network, null, null, Storehouse());
+        var place = new PickPlace(PickKind.Node, "crate", 0, Vector3.Zero);
+        Trip Link(int step) => new(place, "plate", FcsRecordType.Item, 1, [new Drop(House, 1)], step);
+
+        Assert.True(HaulPlanner.EndsRound(input, null));
+        Assert.True(HaulPlanner.EndsRound(input, Link(-1)));
+        Assert.False(HaulPlanner.EndsRound(input, Link(10)));
+        network.Cursor = 20;
+        Assert.False(HaulPlanner.EndsRound(input, Link(30)));
+        Assert.True(HaulPlanner.EndsRound(input, Link(20)));
+        Assert.True(HaulPlanner.EndsRound(input, Link(10)));
+        network.Order = FlowOrder.TopLeftFirst;
+        Assert.False(HaulPlanner.EndsRound(input, Link(10)));
+    }
+
+    [Fact]
+    public void A_flush_takes_goods_and_all_but_the_first_food_and_leaves_gear()
+    {
+        var bag = new Inventory();
+        foreach (var (record, function, quantity) in new[]
+        {
+            ("plate", 0, 3), ("meat", FeedSystem.FoodFunction, 1), ("wheat", FeedSystem.RawFoodFunction, 2), ("bread", FeedSystem.FoodFunction, 2),
+            ("plate", 0, 1), ("kit", 9, 1),
+        })
+            Assert.True(bag.Add(new ItemInstance { Record = record, Type = FcsRecordType.Item, ItemFunction = function, Quantity = quantity, StackLimit = 1 }));
+        Assert.True(bag.Add(new ItemInstance { Record = "katana", Type = FcsRecordType.Weapon, Quantity = 1 }));
+
+        var flushed = Haulers.Ditchable(bag).ToDictionary(d => d.Record, d => d.Count);
+
+        Assert.Equal(4, flushed["plate"]);
+        Assert.Equal(2, flushed["wheat"]);
+        Assert.Equal(2, flushed["bread"]);
+        Assert.False(flushed.ContainsKey("meat"));
+        Assert.False(flushed.ContainsKey("kit"));
+        Assert.False(flushed.ContainsKey("katana"));
+    }
+
+    [Fact]
     public void Gathering_leaves_forbidden_items()
     {
         var network = new HaulingNetwork(House);
@@ -255,6 +296,51 @@ public sealed class PlannerTests
 
         Assert.Equal(2, trip.From.Ground);
         Assert.Equal([new Drop("barn", 1)], trip.Drops);
+    }
+
+    [Fact]
+    public void An_unlinked_pick_up_card_is_a_step_that_gathers_in_grid_order()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetPickUp(House, false);
+        foreach (string site in new[] { "hemp", "farm", "barn" }) network.SetActive(site, true);
+        network.SetPickUp("hemp", true);
+        network.Place("hemp", 0, 0);
+        network.Place("farm", 1, 0);
+        network.Place("barn", 2, 0);
+        network.Link("farm", "barn");
+        var hemp = Node("hemp", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var farm = Node("farm", NodeKind.Machine, ItemSet.Of(["wheat"]), ItemSet.Nothing, 0, ("wheat", 5));
+        var barn = Node("barn", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var gather = new List<GatherSource> { Ground(1, "plate", Vector3.Zero) };
+        var input = Input(network, null, gather, Storehouse(), hemp, farm, barn);
+
+        var first = HaulPlanner.Plan(input, Vector3.Zero, 20)!;
+        Assert.Equal((1, 0), (first.From.Ground, first.Step));
+        Assert.Equal([new Drop("hemp", 1)], first.Drops);
+
+        network.Cursor = first.Step;
+        var second = HaulPlanner.Plan(input, Vector3.Zero, 20)!;
+        Assert.Equal(("farm", 1), (second.From.Site, second.Step));
+    }
+
+    [Fact]
+    public void A_pick_up_step_with_nothing_lying_around_passes_its_turn()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetPickUp(House, false);
+        foreach (string site in new[] { "hemp", "farm", "barn" }) network.SetActive(site, true);
+        network.SetPickUp("hemp", true);
+        network.Place("hemp", 0, 0);
+        network.Place("farm", 1, 0);
+        network.Link("farm", "barn");
+        var hemp = Node("hemp", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var farm = Node("farm", NodeKind.Machine, ItemSet.Of(["wheat"]), ItemSet.Nothing, 0, ("wheat", 5));
+        var barn = Node("barn", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+
+        var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), hemp, farm, barn), Vector3.Zero, 20)!;
+
+        Assert.Equal(("farm", 1), (trip.From.Site, trip.Step));
     }
 
     [Fact]

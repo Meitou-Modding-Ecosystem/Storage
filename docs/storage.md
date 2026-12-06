@@ -44,7 +44,7 @@ it, or when its Pick up box is ticked.
 - A link leaves from one card of its source (its own or a copy) and moves what the source holds now and the target takes now. A card's links
   run in their order (↑ in the card's details moves one earlier), the first with room first.
 - **Grid order:** haulers work the grid like a page, top row first, left to right, then the next row down, one step per card that sends
-  something, and after the last start again at the top (`HaulingNetwork.SendingOrder`, `Cursor`: the card last served, set when a hauler picks
+  something or whose node picks up loose items (its own card, linked or not), and after the last start again at the top (`HaulingNetwork.SendingOrder`, `Cursor`: the card last served, set when a hauler picks
   up). So to share a storage's goods between places in turn (A, B, C...), copy its card and link each copy to a different place: each copy is a
   step of its own. The toolbar's **Order** toggle chooses how trips start: **whole grid in turn** (default) goes on from the card after the
   one last served, so every card has had a turn before any comes up again; **top left first** starts every trip at the first card, so the
@@ -84,11 +84,12 @@ each link to a copy of one wheatstraw storage beside them. A link from a copy le
 The Storehouse hauler job (task type 5100) is offered at the storehouse; at most three people hold it per storehouse (the fourth is refused
 with a bark). Shift and a right-click on the storehouse also give it, in place of the game's Hauling to job there. A hauler first puts
 away what it still carries for the job (what a target had no room for): into the storehouse while it takes it, else into the network's node
-nearest the hauler that takes it, else into the nearest storage or machine in range that does, else onto the ground at the storehouse, so it never stays loaded. Then it takes the best trip:
+nearest the hauler that takes it, else into the nearest storage or machine in range that does, else onto the ground at the storehouse, so it never stays loaded. At the end of each round of the grid (its next link trip goes back to a card at or before the one last served, or the grid has nothing to carry; with **top left first**, only the latter) it then flushes its own inventory as the game's Ditch resources would (`Haulers.Ditchable`, `HaulPlanner.EndsRound`): goods and resources (item function 0), raw food (15) and all its food but the first, each into the storehouse while it takes them, else the nearest node or storage in range that does; what nothing takes stays carried, and weapons, armour and kits always stay. Then it takes the best trip:
 
-1. Link trips: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
+1. Steps: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
    that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
-   gone when the hauler got there has still had its turn.
+   gone when the hauler got there has still had its turn. A Pick up node's own card, when its links carry nothing now, brings it the
+   loose item nearest the hauler that it takes.
 2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
    loose items in range with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
    storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest
@@ -102,6 +103,15 @@ made into items as the game's haulers make it.
 Every item stack in range by category and sub-category, each line naming its container. The search box has a brighter fill, the tabs' hue. Hovering or clicking a line shows its container and
 distance; right-clicking sends the lead selected character there and opens the container on arrival (Engine support). The search takes plain
 text (any part, ignoring case) or, with Regex ticked, a regular expression, over item names or container names.
+
+## What's new
+
+Once a game is ready (loaded or new), a window lists what changed in each release since the version the player last saw (`Changes`,
+`WhatsNewWindow`). The X in its top right, a click outside it or Esc closes it, and the version is then kept as seen in the hidden setting
+`SeenVersion` (`meitou.user.json`). It shows only when the mod is newer than that version; with none kept (the window is new), only when
+the loaded save has the mod's data, listing the newest 5 releases. A player new to the mod gets no window: the version is kept at once.
+Each version bump that changes what players get adds an entry at the top of `Changes.All` (`ChangesTests` checks it matches
+`meitou.json`).
 
 ## Engine support
 
