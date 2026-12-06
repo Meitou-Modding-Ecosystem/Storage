@@ -35,7 +35,7 @@ public sealed class StorageMod : IMod, IModDataPhase
     /// </summary>
     public void Initialize(ModContext context)
     {
-        context.AddSettings(StorageSettings.Current);
+        var settings = context.AddSettings(StorageSettings.Current);
         context.AddJobType(HaulerJobs.Type, HaulerJobs.Name);
         if (context.Data.Find(Ids.Storehouse) is not null) context.AddJobOffer(HaulerJobs.Offer());
 
@@ -44,7 +44,8 @@ public sealed class StorageMod : IMod, IModDataPhase
         var names = context.Data.OfType(FcsRecordType.Building).ToDictionary(b => b.StringId, b => b.Name, StringComparer.Ordinal);
         var data = new ScanData(ItemCatalog.From(context.Data), record => names.GetValueOrDefault(record));
         context.AddSystem("storage", _ => _latest = new StorageSystem(data), SystemAnchor.End);
-        context.AddUi(new StorageUi(() => _latest, context));
+        var seen = settings.Settings.First(s => s.Key == nameof(StorageSettings.SeenVersion));
+        context.AddUi(new StorageUi(() => _latest, context, version => seen.Set(version)));
         context.AddDebugCommand("Storage: storehouses", _ => Told(context, Summary(_latest)));
     }
 
