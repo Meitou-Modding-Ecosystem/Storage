@@ -38,6 +38,18 @@ public sealed class StorageSettings
     public bool GatherGround { get; set; } = true;
 
     /// <summary>
+    /// The default of <see cref="LooseReachMetres"/>.
+    /// </summary>
+    public const int DefaultLooseReachMetres = 100;
+
+    /// <summary>
+    /// How far from a storage whose Pick up box is ticked a loose item may lie and still be gathered into it, in metres.
+    /// </summary>
+    [Setting("Loose item reach (m)", Hint = "How far from a storage with Pick up ticked haulers go to gather loose items for it.", Min = 10,
+        Max = 1500, Step = 10)]
+    public int LooseReachMetres { get; set; } = DefaultLooseReachMetres;
+
+    /// <summary>
     /// The mod version the player last saw the What's new window at (or started with), kept in <c>meitou.user.json</c>; empty before. Never
     /// shown on the settings page (<see cref="Hidden"/>).
     /// </summary>
