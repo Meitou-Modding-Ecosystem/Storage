@@ -231,8 +231,8 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     /// A trip that takes the units the hauler still carries for its job (left over from an earlier trip, when a target took fewer than planned):
     /// into the storehouse while it takes them, else into the network's node nearest the hauler that takes them, else into the nearest storage or
     /// machine in range that does (as the game's Ditch resources looks for a storage), else onto the ground at the storehouse, so a hauler never
-    /// stays loaded; null when it carries none. With <paramref name="toGround"/> false (a flush of the hauler's own things) nothing goes on the
-    /// ground: a record no storage takes stays carried.
+    /// stays loaded; null when it carries none. With <paramref name="toGround"/> false (a flush of the hauler's own things) only the network's
+    /// nodes take them and nothing goes on the ground: a record none of them takes stays carried.
     /// </summary>
     public static Trip? PutAway(PlanInput input, Vector3 at, IEnumerable<(string Record, FcsRecordType Type, int Count)> carried,
         bool toGround = true)
@@ -244,7 +244,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         {
             if (count <= 0) continue;
 
-            var (target, room) = LeftoverTarget(input, storehouse, at, record, type);
+            var (target, room) = LeftoverTarget(input, storehouse, at, record, type, networkOnly: !toGround);
             if (target is null && !toGround) continue;
 
             int units = target is null ? count : Math.Min(count, room);
@@ -257,15 +257,17 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
 
     /// <summary>
     /// Where leftover units of a record go: the storehouse while it has room, else the network's node with room nearest the hauler, else
-    /// any in range; null for none.
+    /// any in range (not with <paramref name="networkOnly"/>); null for none.
     /// </summary>
-    static (NodeView? Target, int Room) LeftoverTarget(PlanInput input, NodeView storehouse, Vector3 at, string record, FcsRecordType type)
+    static (NodeView? Target, int Room) LeftoverTarget(PlanInput input, NodeView storehouse, Vector3 at, string record, FcsRecordType type,
+        bool networkOnly = false)
     {
         int room = storehouse.RoomFor(record, type);
         if (room > 0) return (storehouse, room);
 
         var nearest = input.Nodes.Values
             .Where(n => n.Site != storehouse.Site && n.RoomFor(record, type) > 0)
+            .Where(n => !networkOnly || input.Network.IsActive(n.Site))
             .OrderBy(n => input.Network.IsActive(n.Site) ? 0 : 1)
             .ThenBy(n => Vector3.DistanceSquared(n.Position, at))
             .ThenBy(n => n.Site, StringComparer.Ordinal)

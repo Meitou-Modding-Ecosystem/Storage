@@ -1,7 +1,7 @@
 # Storage
 
 The Storage mod adds the **Storehouse**: an Edo-period A-frame granary roofed in riveted metal plates (`Storage/Structures/storehouse.glb`, 5.2 m tall and about 7.5 m long, no interior) with a large general
-inventory, storage filters, a hauler job for up to three people and a hauling network over every storage and machine within 1500 m.
+inventory, storage filters, a hauler job for up to three people and a hauling network over every storage and machine in its outpost.
 
 ## Storehouse
 
@@ -9,7 +9,9 @@ inventory, storage filters, a hauler job for up to three people and a hauling ne
   (`2950-gamedata.base`): a 16 × 12 grid of any item type, stacks ×10, 40 building materials, build category `STORAGE`, `max operators` 0 (the
   panel's Workers line reads "-"; General storage's own is 5). It is unlocked from the start (`_Default Start`'s `enable buildings`).
 - It can only be built outside: a ghost standing in or on another building is refused ("A storehouse must be built outside.").
-- Its range is 1500 m (15000 world units) on the ground plane.
+- Its reach is its outpost: the circle of the player town it belongs to (125 m when new, growing to fit its buildings) plus 30 m, so
+  buildings on the edge count; a storehouse in no outpost reaches 150 m round itself (`NetworkScan.Reach`). Storages, machines and loose
+  items outside it are left alone, so haulers never walk to a nearby town.
 
 ## Manage storehouse
 
@@ -54,7 +56,7 @@ it, or when its Pick up box is ticked.
 - A link into the storehouse follows its filters.
 - A node whose **Put priority** is Forbidden (the building panel's, or the storehouse's own in the Storage filters tab) gets nothing from the haulers: no link, gathering or leftover puts anything into it (`NodeView.PutForbidden`), as the game's own searches pass it over. With Problems on, a forbidden card that links or Pick up would fill is red.
 - **Pick up** on a node (a box under its card's port and in its details; a ticked card has a red line along its bottom) has the haulers
-  bring it loose items in range it takes. Only the storehouse's is ticked at first; ticking one outside the network puts it in.
+  bring it loose items it takes that lie within **Loose item reach** of it (setting, 100 m by default). Only the storehouse's is ticked at first; ticking one outside the network puts it in.
 
 ### Compatible storages
 
@@ -84,14 +86,14 @@ each link to a copy of one wheatstraw storage beside them. A link from a copy le
 The Storehouse hauler job (task type 5100) is offered at the storehouse; at most three people hold it per storehouse (the fourth is refused
 with a bark). Shift and a right-click on the storehouse also give it, in place of the game's Hauling to job there. A hauler first puts
 away what it still carries for the job (what a target had no room for): into the storehouse while it takes it, else into the network's node
-nearest the hauler that takes it, else into the nearest storage or machine in range that does, else onto the ground at the storehouse, so it never stays loaded. At the end of each round of the grid (its next link trip goes back to a card at or before the one last served, or the grid has nothing to carry; with **top left first**, only the latter) it then flushes its own inventory as the game's Ditch resources would (`Haulers.Ditchable`, `HaulPlanner.EndsRound`): goods and resources (item function 0), raw food (15) and all its food but the first, each into the storehouse while it takes them, else the nearest node or storage in range that does; what nothing takes stays carried, and weapons, armour and kits always stay. Then it takes the best trip:
+nearest the hauler that takes it, else into the nearest storage or machine in range that does, else onto the ground at the storehouse, so it never stays loaded. At the end of each round of the grid (its next link trip goes back to a card at or before the one last served, or the grid has nothing to carry; with **top left first**, only the latter) it then flushes its own inventory as the game's Ditch resources would (`Haulers.Ditchable`, `HaulPlanner.EndsRound`): goods and resources (item function 0), raw food (15) and all its food but the first, each into the storehouse while it takes them, else the network's nearest node that does; what nothing takes stays carried, and weapons, armour and kits always stay. Then it takes the best trip:
 
 1. Steps: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
    that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
    gone when the hauler got there has still had its turn. A Pick up node's own card, when its links carry nothing now, brings it the
    loose item nearest the hauler that it takes.
 2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
-   loose items in range with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
+   loose items within Loose item reach with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
    storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest
    the hauler, then the node nearest the item.
 

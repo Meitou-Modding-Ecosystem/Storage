@@ -44,7 +44,7 @@ public static class StorehouseRecords
     /// The build menu text.
     /// </summary>
     public const string Description = "An Edo-period granary roofed in salvaged metal: large general storage. Build it outdoors. Its haulers (up to three) gather the items its"
-        + " filters allow from within 1500 m and run the hauling network you lay out in its Manage storehouse window (bottom-left panel button).";
+        + " filters allow from around your outpost and run the hauling network you lay out in its Manage storehouse window (bottom-left panel button).";
 
     /// <summary>
     /// The storehouse record; null when the game has neither the imported look nor a General storage building to stand in for it.

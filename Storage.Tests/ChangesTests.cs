@@ -9,7 +9,7 @@ namespace Storage.Tests;
 /// </summary>
 public sealed class ChangesTests
 {
-    static readonly CodeModVersion Current = V("0.1.21");
+    static readonly CodeModVersion Current = V("0.1.23");
 
     static CodeModVersion V(string text) => CodeModVersion.TryParse(text, out var v) ? v : throw new ArgumentException(text);
 
@@ -23,9 +23,9 @@ public sealed class ChangesTests
     [Fact]
     public void It_shows_only_when_the_mod_is_newer_than_the_version_last_seen()
     {
-        Assert.True(Changes.Shows("0.1.20", Current, playedBefore: false));
-        Assert.False(Changes.Shows("0.1.21", Current, playedBefore: true));
-        Assert.False(Changes.Shows("0.1.22", Current, playedBefore: true));
+        Assert.True(Changes.Shows("0.1.22", Current, playedBefore: false));
+        Assert.False(Changes.Shows("0.1.23", Current, playedBefore: true));
+        Assert.False(Changes.Shows("0.1.24", Current, playedBefore: true));
 
         // Nothing kept: a save with the mod's data means an older version was played; a new player gets no window.
         Assert.True(Changes.Shows("", Current, playedBefore: true));
@@ -35,7 +35,7 @@ public sealed class ChangesTests
     [Fact]
     public void It_lists_the_releases_since_the_one_seen_newest_first()
     {
-        Assert.Equal(["0.1.21", "0.1.20", "0.1.19", "0.1.18"], Changes.Since(V("0.1.17"), Current).Select(c => c.Version));
+        Assert.Equal(["0.1.23", "0.1.22", "0.1.21", "0.1.20", "0.1.19", "0.1.18"], Changes.Since(V("0.1.17"), Current).Select(c => c.Version));
         Assert.Empty(Changes.Since(Current, Current));
         Assert.Equal(Changes.UnknownShows, Changes.Since(null, Current).Count);
     }

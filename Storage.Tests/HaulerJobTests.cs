@@ -75,6 +75,19 @@ public sealed class LeftoverTests
     }
 
     [Fact]
+    public void A_flush_never_goes_to_a_storage_outside_the_network()
+    {
+        var network = new HaulingNetwork(House);
+        var outside = Node("ab", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+        var input = Input(network, null, null, Storehouse(0), outside);
+
+        Assert.Null(Haulers.PutAway(input, Vector3.Zero, Water, toGround: false));
+
+        network.SetActive("ab", true);
+        Assert.Equal([new Drop("ab", 30)], Haulers.PutAway(input, Vector3.Zero, Water, toGround: false)!.Drops);
+    }
+
+    [Fact]
     public void Leftovers_nothing_takes_are_ditched_at_the_storehouse()
     {
         var network = new HaulingNetwork(House);
