@@ -7,10 +7,12 @@ using Storage.Network;
 namespace Storage.Hauling;
 
 /// <summary>
-/// Everything a plan reads: the storehouse's network and nodes, its filters, the units other haulers have claimed, and what lies around to gather.
+/// Everything a plan reads: the storehouse's network and nodes, its filters, the units other haulers have claimed, what lies around to gather, and
+/// how far from a Pick up node a loose item may lie (world units).
 /// </summary>
 public sealed record PlanInput(HaulingNetwork Network, IReadOnlyDictionary<string, NodeView> Nodes, StorehouseFilter Filter, ItemCatalog Catalog,
-    IReadOnlyDictionary<(string Place, string Record), int> Claimed, IReadOnlyList<GatherSource> Gather);
+    IReadOnlyDictionary<(string Place, string Record), int> Claimed, IReadOnlyList<GatherSource> Gather,
+    float LooseReach = StorageSettings.DefaultLooseReachMetres * 10f);
 
 /// <summary>
 /// Chooses a storehouse hauler's next trip (docs/storage.md "Haulers"). Network links come first, the link whose target ranks highest (a link
@@ -155,7 +157,7 @@ public static class HaulPlanner
     {
         bool house = node.Site == input.Network.Storehouse;
         var best = input.Gather
-            .Where(g => g.Place.Kind == PickKind.Ground)
+            .Where(g => g.Place.Kind == PickKind.Ground && InReach(input, g, node))
             .Where(g => !house || input.Filter.Allows(g.Record, input.Catalog))
             .Select(g => (Source: g, Units: Math.Min(Math.Min(Free(input, g), budget), node.RoomFor(g.Record, g.Type))))
             .Where(c => c.Units > 0)
@@ -201,7 +203,15 @@ public static class HaulPlanner
     /// Where a gather source may go: a machine's output to the storehouse; a loose item to each node that picks up loose items.
     /// </summary>
     static IEnumerable<NodeView> TargetsOf(PlanInput input, GatherSource source, List<NodeView> pickUp) =>
-        source.Place.Kind == PickKind.Ground ? pickUp : input.Nodes.TryGetValue(input.Network.Storehouse, out var house) ? [house] : [];
+        source.Place.Kind == PickKind.Ground
+            ? pickUp.Where(n => InReach(input, source, n))
+            : input.Nodes.TryGetValue(input.Network.Storehouse, out var house) ? [house] : [];
+
+    /// <summary>
+    /// Whether a loose item lies within the loose item reach of a node that picks up (ground plane).
+    /// </summary>
+    static bool InReach(PlanInput input, GatherSource source, NodeView node) =>
+        Vector3.DistanceSquared(Flat(source.Place.Position), Flat(node.Position)) <= input.LooseReach * input.LooseReach;
 
     /// <summary>
     /// A gathering trip's tier: the storehouse's filter tier for the item, Normal for any other node.

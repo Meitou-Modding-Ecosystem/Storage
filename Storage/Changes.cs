@@ -22,6 +22,10 @@ public static class Changes
     /// </summary>
     public static readonly IReadOnlyList<Change> All =
     [
+        new("0.1.22", [
+            "Haulers gather loose items only within 100 m of the storage with Pick up ticked (setting Loose item reach), not the whole 1500 m range.",
+            "The end-of-round flush puts things only into the network's storages, never a storage elsewhere in range.",
+        ]),
         new("0.1.21", ["This window: what changed since the version you last played."]),
         new("0.1.20", [
             "Haulers keep what they pick up from farms and the ground (it was lost, and outputs were copied).",

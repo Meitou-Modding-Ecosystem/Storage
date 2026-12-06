@@ -268,7 +268,8 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     {
         if (!_scans.TryGetValue(storehouse, out var scan) || !_storehouses.TryGetValue(storehouse, out var state)) return null;
 
-        return new PlanInput(state.Network, scan.Nodes, state.Filter, data.Catalog, Haulers.Claimed(), scan.Gather);
+        float reach = StorageSettings.Current.LooseReachMetres * 10f;
+        return new PlanInput(state.Network, scan.Nodes, state.Filter, data.Catalog, Haulers.Claimed(), scan.Gather, reach);
     }
 
     /// <summary>
