@@ -34,7 +34,7 @@ public static class HaulPlanner
         int budget = Math.Min(carry, MaxUnits);
         if (budget <= 0 || !input.Nodes.ContainsKey(input.Network.Storehouse)) return null;
 
-        return LinkTrip(input, budget) ?? GatherTrip(input, at, budget);
+        return LinkTrip(input, at, budget) ?? GatherTrip(input, at, budget);
     }
 
     #region Links
@@ -43,9 +43,10 @@ public static class HaulPlanner
     /// The next trip down the network's links; null for none. The cards are tried from the one after the last served, in reading order and round
     /// again, and the first card with something to carry goes, so every card has its turn before any comes up again and a node with several
     /// cards (copies) linked to different targets sends to each in turn: the grid's A, B, C. With <see cref="FlowOrder.TopLeftFirst"/> they are
-    /// tried from the top left every time instead. Within a card the stock with the highest storehouse filter tier goes first.
+    /// tried from the top left every time instead. Within a card the stock with the highest storehouse filter tier goes first. A node that picks
+    /// up loose items has a step of its own card too: when that card sends nothing now, it gathers a loose item into the node (<see cref="LooseTrip"/>).
     /// </summary>
-    static Trip? LinkTrip(PlanInput input, int budget)
+    static Trip? LinkTrip(PlanInput input, Vector3 at, int budget)
     {
         var order = input.Network.SendingOrder();
         if (order.Count == 0) return null;
@@ -57,6 +58,7 @@ public static class HaulPlanner
             if (!input.Nodes.TryGetValue(from, out var source)) continue;
 
             if (BestOfCard(input, source, card, position, budget) is { } trip) return trip;
+            if (card == 0 && input.Network.PicksUp(from) && LooseTrip(input, source, position, at, budget) is { } loose) return loose;
         }
 
         return null;
@@ -132,6 +134,26 @@ public static class HaulPlanner
     /// </summary>
     static StoragePriority Rank(PlanInput input, Trip trip) =>
         trip.Drops.Max(d => d.Target == input.Network.Storehouse ? input.Filter.Level(trip.Record, input.Catalog) : StoragePriority.Normal);
+
+    /// <summary>
+    /// A pick-up step's trip: the loose item nearest the hauler that the node takes and has room for (into the storehouse only what its filters
+    /// allow); null for none.
+    /// </summary>
+    static Trip? LooseTrip(PlanInput input, NodeView node, int position, Vector3 at, int budget)
+    {
+        bool house = node.Site == input.Network.Storehouse;
+        var best = input.Gather
+            .Where(g => g.Place.Kind == PickKind.Ground)
+            .Where(g => !house || input.Filter.Allows(g.Record, input.Catalog))
+            .Select(g => (Source: g, Units: Math.Min(Math.Min(Free(input, g), budget), node.RoomFor(g.Record, g.Type))))
+            .Where(c => c.Units > 0)
+            .OrderBy(c => Vector3.DistanceSquared(Flat(c.Source.Place.Position), Flat(at)))
+            .ThenBy(c => c.Source.Place.Key, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (best.Source is null) return null;
+
+        return new Trip(best.Source.Place, best.Source.Record, best.Source.Type, best.Units, [new Drop(node.Site, best.Units)], position);
+    }
 
     #endregion
 

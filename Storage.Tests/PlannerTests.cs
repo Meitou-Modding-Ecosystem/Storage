@@ -258,6 +258,51 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void An_unlinked_pick_up_card_is_a_step_that_gathers_in_grid_order()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetPickUp(House, false);
+        foreach (string site in new[] { "hemp", "farm", "barn" }) network.SetActive(site, true);
+        network.SetPickUp("hemp", true);
+        network.Place("hemp", 0, 0);
+        network.Place("farm", 1, 0);
+        network.Place("barn", 2, 0);
+        network.Link("farm", "barn");
+        var hemp = Node("hemp", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var farm = Node("farm", NodeKind.Machine, ItemSet.Of(["wheat"]), ItemSet.Nothing, 0, ("wheat", 5));
+        var barn = Node("barn", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var gather = new List<GatherSource> { Ground(1, "plate", Vector3.Zero) };
+        var input = Input(network, null, gather, Storehouse(), hemp, farm, barn);
+
+        var first = HaulPlanner.Plan(input, Vector3.Zero, 20)!;
+        Assert.Equal((1, 0), (first.From.Ground, first.Step));
+        Assert.Equal([new Drop("hemp", 1)], first.Drops);
+
+        network.Cursor = first.Step;
+        var second = HaulPlanner.Plan(input, Vector3.Zero, 20)!;
+        Assert.Equal(("farm", 1), (second.From.Site, second.Step));
+    }
+
+    [Fact]
+    public void A_pick_up_step_with_nothing_lying_around_passes_its_turn()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetPickUp(House, false);
+        foreach (string site in new[] { "hemp", "farm", "barn" }) network.SetActive(site, true);
+        network.SetPickUp("hemp", true);
+        network.Place("hemp", 0, 0);
+        network.Place("farm", 1, 0);
+        network.Link("farm", "barn");
+        var hemp = Node("hemp", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+        var farm = Node("farm", NodeKind.Machine, ItemSet.Of(["wheat"]), ItemSet.Nothing, 0, ("wheat", 5));
+        var barn = Node("barn", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10);
+
+        var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), hemp, farm, barn), Vector3.Zero, 20)!;
+
+        Assert.Equal(("farm", 1), (trip.From.Site, trip.Step));
+    }
+
+    [Fact]
     public void An_unticked_storage_or_one_out_of_the_network_gets_no_loose_items()
     {
         var network = new HaulingNetwork(House);

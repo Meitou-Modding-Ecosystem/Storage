@@ -72,6 +72,25 @@ public sealed class NetworkTests
     }
 
     [Fact]
+    public void A_placed_pick_up_card_is_a_step_even_with_no_links()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("hemp", true);
+        network.SetActive("loose", true);
+        network.SetPickUp("hemp", true);
+        network.SetPickUp("loose", true);
+        network.SetActive("b", true);
+        network.Place("hemp", 3, 1);
+        network.Place("b", 9, 0);
+        network.Link("b", House);
+
+        Assert.Equal([("b", 0, 9), ("hemp", 0, 13)], network.SendingOrder());
+
+        network.SetPickUp("hemp", false);
+        Assert.Equal([("b", 0, 9)], network.SendingOrder());
+    }
+
+    [Fact]
     public void The_grid_finds_full_targets_idle_senders_and_unlinked_cards()
     {
         var network = new HaulingNetwork(House);
