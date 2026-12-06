@@ -32,9 +32,27 @@ public sealed record ScanData(ItemCatalog Catalog, Func<string, string?> Buildin
 public static class NetworkScan
 {
     /// <summary>
-    /// A storehouse's range, in world units (0.1 m): 1500 m.
+    /// How far past its outpost's edge a storehouse reaches, in world units (0.1 m): 30 m, so buildings on the edge and just outside count.
     /// </summary>
-    public const float Range = 15000;
+    public const float Margin = 300;
+
+    /// <summary>
+    /// A storehouse's reach when it stands in no outpost of the player's, in world units: 150 m, a little more than a new outpost's 125 m.
+    /// </summary>
+    public const float NoTownRange = 1500;
+
+    /// <summary>
+    /// The area a storehouse reaches (docs/storage.md "Storehouse"): its outpost's circle (the player town it belongs to, which grows with its
+    /// buildings) widened by <see cref="Margin"/>; without an outpost, <see cref="NoTownRange"/> round the storehouse. Centre and radius on the
+    /// ground plane, world units.
+    /// </summary>
+    public static (Vector3 Centre, float Radius) Reach(World world, BuildSite storehouse) =>
+        world.Buildings.FindTown(storehouse.Town) is { } town ? Area(town.Position, town.Radius) : (storehouse.Position, NoTownRange);
+
+    /// <summary>
+    /// An outpost's reach: its circle widened by <see cref="Margin"/>.
+    /// </summary>
+    public static (Vector3 Centre, float Radius) Area(Vector3 centre, float townRadius) => (centre, townRadius + Margin);
 
     /// <summary>
     /// The units a storage is taken to have room for while it has room for one (the trip learns the rest when it unloads).
@@ -50,7 +68,8 @@ public static class NetworkScan
         var nodes = new SortedDictionary<string, NodeView>(StringComparer.Ordinal);
         var gather = new List<GatherSource>();
         var inventory = new List<InventoryLine>();
-        foreach (var site in InRange(world, storehouse.Position))
+        var (centre, radius) = Reach(world, storehouse);
+        foreach (var site in InRange(world, centre, radius))
         {
             if (world.Machines.Find(site.Id) is not { } machine || Node(site, storehouse, machine, data, probes) is not { } node) continue;
 
@@ -59,15 +78,15 @@ public static class NetworkScan
             if (node.Kind == NodeKind.Machine && !network.Out(site.Id).Any()) AddOutput(gather, node);
         }
 
-        if (gatherGround) AddGround(world, storehouse.Position, gather);
+        if (gatherGround) AddGround(world, centre, radius, gather);
         return new ScanResult(nodes, gather, inventory);
     }
 
     /// <summary>
-    /// The player's finished buildings within range of a point, in site order.
+    /// The player's finished buildings within <paramref name="radius"/> of a point, in site order.
     /// </summary>
-    public static IEnumerable<BuildSite> InRange(World world, Vector3 at) =>
-        world.Buildings.All.Where(s => s.Complete && !s.Destroyed && s.Owner == world.Player.Faction && Flat(s.Position, at) <= Range);
+    public static IEnumerable<BuildSite> InRange(World world, Vector3 at, float radius) =>
+        world.Buildings.All.Where(s => s.Complete && !s.Destroyed && s.Owner == world.Player.Faction && Flat(s.Position, at) <= radius);
 
     /// <summary>
     /// The distance between two points on the ground plane.
@@ -182,11 +201,11 @@ public static class NetworkScan
     /// <summary>
     /// The loose items in range the player's people may take: no owner or the player's faction's, not a bag with things inside.
     /// </summary>
-    static void AddGround(World world, Vector3 at, List<GatherSource> gather)
+    static void AddGround(World world, Vector3 at, float radius, List<GatherSource> gather)
     {
         foreach (var g in world.GroundItems.All)
         {
-            if (g.Item.Contents is not null || Flat(g.Position, at) > Range) continue;
+            if (g.Item.Contents is not null || Flat(g.Position, at) > radius) continue;
             if (g.OwnedBy >= 0 && g.OwnedBy != world.Player.Faction) continue;
 
             gather.Add(new GatherSource(new PickPlace(PickKind.Ground, "", g.Id, g.Position), g.Item.Record, g.Item.Type, g.Item.Quantity));

@@ -1,7 +1,7 @@
 # Storage
 
 The Storage mod adds the **Storehouse**: an Edo-period A-frame granary roofed in riveted metal plates (`Storage/Structures/storehouse.glb`, 5.2 m tall and about 7.5 m long, no interior) with a large general
-inventory, storage filters, a hauler job for up to three people and a hauling network over every storage and machine within 1500 m.
+inventory, storage filters, a hauler job for up to three people and a hauling network over every storage and machine in its outpost.
 
 ## Storehouse
 
@@ -9,7 +9,9 @@ inventory, storage filters, a hauler job for up to three people and a hauling ne
   (`2950-gamedata.base`): a 16 × 12 grid of any item type, stacks ×10, 40 building materials, build category `STORAGE`, `max operators` 0 (the
   panel's Workers line reads "-"; General storage's own is 5). It is unlocked from the start (`_Default Start`'s `enable buildings`).
 - It can only be built outside: a ghost standing in or on another building is refused ("A storehouse must be built outside.").
-- Its range is 1500 m (15000 world units) on the ground plane.
+- Its reach is its outpost: the circle of the player town it belongs to (125 m when new, growing to fit its buildings) plus 30 m, so
+  buildings on the edge count; a storehouse in no outpost reaches 150 m round itself (`NetworkScan.Reach`). Storages, machines and loose
+  items outside it are left alone, so haulers never walk to a nearby town.
 
 ## Manage storehouse
 
