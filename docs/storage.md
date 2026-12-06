@@ -44,7 +44,7 @@ it, or when its Pick up box is ticked.
 - A link leaves from one card of its source (its own or a copy) and moves what the source holds now and the target takes now. A card's links
   run in their order (↑ in the card's details moves one earlier), the first with room first.
 - **Grid order:** haulers work the grid like a page, top row first, left to right, then the next row down, one step per card that sends
-  something, and after the last start again at the top (`HaulingNetwork.SendingOrder`, `Cursor`: the card last served, set when a hauler picks
+  something or whose node picks up loose items (its own card, linked or not), and after the last start again at the top (`HaulingNetwork.SendingOrder`, `Cursor`: the card last served, set when a hauler picks
   up). So to share a storage's goods between places in turn (A, B, C...), copy its card and link each copy to a different place: each copy is a
   step of its own. The toolbar's **Order** toggle chooses how trips start: **whole grid in turn** (default) goes on from the card after the
   one last served, so every card has had a turn before any comes up again; **top left first** starts every trip at the first card, so the
@@ -86,9 +86,10 @@ with a bark). Shift and a right-click on the storehouse also give it, in place o
 away what it still carries for the job (what a target had no room for): into the storehouse while it takes it, else into the network's node
 nearest the hauler that takes it, else into the nearest storage or machine in range that does, else onto the ground at the storehouse, so it never stays loaded. At the end of each round of the grid (its next link trip goes back to a card at or before the one last served, or the grid has nothing to carry; with **top left first**, only the latter) it then flushes its own inventory as the game's Ditch resources would (`Haulers.Ditchable`, `HaulPlanner.EndsRound`): goods and resources (item function 0), raw food (15) and all its food but the first, each into the storehouse while it takes them, else the nearest node or storage in range that does; what nothing takes stays carried, and weapons, armour and kits always stay. Then it takes the best trip:
 
-1. Link trips: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
+1. Steps: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
    that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
-   gone when the hauler got there has still had its turn.
+   gone when the hauler got there has still had its turn. A Pick up node's own card, when its links carry nothing now, brings it the
+   loose item nearest the hauler that it takes.
 2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
    loose items in range with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
    storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest

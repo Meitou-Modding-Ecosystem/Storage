@@ -70,8 +70,7 @@ public static class Carrying
         int want = Math.Min(most, output.Count);
         if (want <= 0 || Make(world, record, want) is not { } stack) return 0;
 
-        carrier.Add(stack);
-        int moved = want - Math.Max(0, stack.Quantity);
+        int moved = Added(carrier, stack);
         output.Count -= moved;
         return moved;
     }
@@ -85,10 +84,20 @@ public static class Carrying
         if (world.GroundItems.Take(id) is not { } taken) return 0;
 
         int before = taken.Item.Quantity;
-        if (!carrier.Add(taken.Item) && taken.Item.Quantity > 0)
-            world.GroundItems.Load(taken.Item, taken.Position, taken.Rotation, taken.OwnedBy);
+        int got = Added(carrier, taken.Item);
+        if (got < before) world.GroundItems.Load(taken.Item, taken.Position, taken.Rotation, taken.OwnedBy);
 
-        return before - Math.Max(0, taken.Item.Quantity);
+        return got;
+    }
+
+    /// <summary>
+    /// Puts an item into the carrier and returns the units that found a place. A stack placed whole in a free cell keeps its quantity (the item
+    /// itself goes in), so only a partial fit leaves the units still outside in <see cref="ItemInstance.Quantity"/>.
+    /// </summary>
+    public static int Added(Inventory carrier, ItemInstance item)
+    {
+        int want = item.Quantity;
+        return carrier.Add(item) ? want : want - Math.Max(0, item.Quantity);
     }
 
     #endregion
