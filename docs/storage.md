@@ -104,6 +104,15 @@ Every item stack in range by category and sub-category, each line naming its con
 distance; right-clicking sends the lead selected character there and opens the container on arrival (Engine support). The search takes plain
 text (any part, ignoring case) or, with Regex ticked, a regular expression, over item names or container names.
 
+## What's new
+
+Once a game is ready (loaded or new), a window lists what changed in each release since the version the player last saw (`Changes`,
+`WhatsNewWindow`). The X in its top right, a click outside it or Esc closes it, and the version is then kept as seen in the hidden setting
+`SeenVersion` (`meitou.user.json`). It shows only when the mod is newer than that version; with none kept (the window is new), only when
+the loaded save has the mod's data, listing the newest 5 releases. A player new to the mod gets no window: the version is kept at once.
+Each version bump that changes what players get adds an entry at the top of `Changes.All` (`ChangesTests` checks it matches
+`meitou.json`).
+
 ## Engine support
 
 `Storage/Ui/StorageWindows.cs` looks up `ModInterface.OpenStorage(site, walker, reach)` and `UiRegistration.AddStorageReach(record, reach)`
