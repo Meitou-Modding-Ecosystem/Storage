@@ -40,6 +40,18 @@ public static class HaulPlanner
     #region Links
 
     /// <summary>
+    /// Whether <paramref name="trip"/> (the planner's answer) ends a round of the grid, when a hauler flushes its inventory first: the grid has no
+    /// link trip (none, or gathering), or, working the whole grid in turn, the trip goes back to a card at or before the one last served, so every
+    /// card had its turn. Working from the top left first, a round ends only when the grid has nothing to carry.
+    /// </summary>
+    public static bool EndsRound(PlanInput input, Trip? trip)
+    {
+        if (trip is not { Step: >= 0 } link) return true;
+
+        return input.Network.Order != FlowOrder.TopLeftFirst && input.Network.Cursor >= 0 && link.Step <= input.Network.Cursor;
+    }
+
+    /// <summary>
     /// The next trip down the network's links; null for none. The cards are tried from the one after the last served, in reading order and round
     /// again, and the first card with something to carry goes, so every card has its turn before any comes up again and a node with several
     /// cards (copies) linked to different targets sends to each in turn: the grid's A, B, C. With <see cref="FlowOrder.TopLeftFirst"/> they are

@@ -214,6 +214,47 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void A_round_ends_when_the_grid_starts_over_or_has_nothing_to_carry()
+    {
+        var network = new HaulingNetwork(House);
+        var input = Input(network, null, null, Storehouse());
+        var place = new PickPlace(PickKind.Node, "crate", 0, Vector3.Zero);
+        Trip Link(int step) => new(place, "plate", FcsRecordType.Item, 1, [new Drop(House, 1)], step);
+
+        Assert.True(HaulPlanner.EndsRound(input, null));
+        Assert.True(HaulPlanner.EndsRound(input, Link(-1)));
+        Assert.False(HaulPlanner.EndsRound(input, Link(10)));
+        network.Cursor = 20;
+        Assert.False(HaulPlanner.EndsRound(input, Link(30)));
+        Assert.True(HaulPlanner.EndsRound(input, Link(20)));
+        Assert.True(HaulPlanner.EndsRound(input, Link(10)));
+        network.Order = FlowOrder.TopLeftFirst;
+        Assert.False(HaulPlanner.EndsRound(input, Link(10)));
+    }
+
+    [Fact]
+    public void A_flush_takes_goods_and_all_but_the_first_food_and_leaves_gear()
+    {
+        var bag = new Inventory();
+        foreach (var (record, function, quantity) in new[]
+        {
+            ("plate", 0, 3), ("meat", FeedSystem.FoodFunction, 1), ("wheat", FeedSystem.RawFoodFunction, 2), ("bread", FeedSystem.FoodFunction, 2),
+            ("plate", 0, 1), ("kit", 9, 1),
+        })
+            Assert.True(bag.Add(new ItemInstance { Record = record, Type = FcsRecordType.Item, ItemFunction = function, Quantity = quantity, StackLimit = 1 }));
+        Assert.True(bag.Add(new ItemInstance { Record = "katana", Type = FcsRecordType.Weapon, Quantity = 1 }));
+
+        var flushed = Haulers.Ditchable(bag).ToDictionary(d => d.Record, d => d.Count);
+
+        Assert.Equal(4, flushed["plate"]);
+        Assert.Equal(2, flushed["wheat"]);
+        Assert.Equal(2, flushed["bread"]);
+        Assert.False(flushed.ContainsKey("meat"));
+        Assert.False(flushed.ContainsKey("kit"));
+        Assert.False(flushed.ContainsKey("katana"));
+    }
+
+    [Fact]
     public void Gathering_leaves_forbidden_items()
     {
         var network = new HaulingNetwork(House);
