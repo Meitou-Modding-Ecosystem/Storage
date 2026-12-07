@@ -21,9 +21,9 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: TheIvoryDisaster/GutenStructure/.github/workflows/engine-update.yml@5dc76952e11014b8c75699f474734c4e444eb5ea
+    uses: TheIvoryDisaster/GutenStructure/.github/workflows/engine-update.yml@5a8368851c0e38110a08bf3a5f7793b27870de09
     with:
-      tools-ref: 5dc76952e11014b8c75699f474734c4e444eb5ea
+      tools-ref: 5a8368851c0e38110a08bf3a5f7793b27870de09
     secrets:
       app-id: ${{ secrets.MEITOU_BOT_APP_ID }}
       app-key: ${{ secrets.MEITOU_BOT_KEY }}
