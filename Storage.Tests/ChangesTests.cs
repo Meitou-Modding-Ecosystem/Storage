@@ -21,6 +21,16 @@ public sealed class ChangesTests
     }
 
     [Fact]
+    public void Every_change_has_a_version_and_lines_newest_first()
+    {
+        var versions = Changes.All.Select(c => V(c.Version)).ToList();
+
+        Assert.All(Changes.All, c => Assert.NotEmpty(c.Lines));
+        Assert.Equal(versions.OrderDescending(), versions);
+        Assert.Equal(versions.Count, versions.Distinct().Count());
+    }
+
+    [Fact]
     public void It_shows_only_when_the_mod_is_newer_than_the_version_last_seen()
     {
         Assert.True(Changes.Shows("0.1.22", Current, playedBefore: false));
