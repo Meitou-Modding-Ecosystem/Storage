@@ -22,6 +22,7 @@ public static class Changes
     /// </summary>
     public static readonly IReadOnlyList<Change> All =
     [
+        new("0.1.24", ["Works with Meitou 0.27.0 and newer (it needs that version now)."]),
         new("0.1.23", ["The storehouse reaches its own outpost (plus 30 m), not 1.5 km: storages, machines and loose items in nearby towns are left alone."]),
         new("0.1.22", [
             "Haulers gather loose items only within 100 m of the storage with Pick up ticked (setting Loose item reach), not the whole 1500 m range.",
