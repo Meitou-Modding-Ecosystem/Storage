@@ -70,7 +70,7 @@ A `needs-release` label means the merged change only reaches players after promo
 ## This repo
 
 - Storage (`Storage/`, mod id `storage`, slug `storage`; docs `docs/storage.md`): the storehouse building (`Storage/Structures/storehouse.glb`,
-  records added in the data phase, `Storage.mod` ships empty), its filters, hauler job and hauling network. No frameworks: `engine` follows the
+  records added in the data phase, `Storage.mod` ships empty), its filters, hauler job and hauling network, and a Rename button on every player-built building (`Storage/Ui/RenameWindow.cs`, engine `RenameSite`). No frameworks: `engine` follows the
   newest upstream tag (`engine-update.yml`).
 - Opening a storehouse from range and opening a container on arrival use engine calls found by reflection (`Storage/Ui/StorageWindows.cs`);
   until the engine has them the mod falls back to a move order.

@@ -1,8 +1,14 @@
 [
   {
-    "version": "0.1.26",
+    "version": "0.1.27",
     "lines": [
       "Shop counters and other buildings with an inventory show on the flow grid. Haulers fill them only once they are on the grid."
+    ]
+  },
+  {
+    "version": "0.1.26",
+    "lines": [
+      "A Rename button on every building you built gives it a name of your own, shown on its panel, inventory and jobs."
     ]
   },
   {
