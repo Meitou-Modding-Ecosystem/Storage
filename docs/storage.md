@@ -112,8 +112,9 @@ Once a game is ready (loaded or new), a window lists what changed in each releas
 `WhatsNewWindow`). The X in its top right, a click outside it or Esc closes it, and the version is then kept as seen in the hidden setting
 `SeenVersion` (`meitou.user.json`). It shows only when the mod is newer than that version; with none kept (the window is new), only when
 the loaded save has the mod's data, listing the newest 5 releases. A player new to the mod gets no window: the version is kept at once.
-Each version bump that changes what players get adds an entry at the top of `Changes.All` (`ChangesTests` checks it matches
-`meitou.json`).
+The list is `Storage/changes.json` (embedded; newest first, entries `{"version", "lines"}`). Each version bump that changes what players
+get adds an entry at the top (`ChangesTests` checks it matches `meitou.json`); engine-update adds a "Works with Meitou X.Y.Z" entry itself
+when it bumps the version.
 
 ## Engine support
 

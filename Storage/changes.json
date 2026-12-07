@@ -1,0 +1,144 @@
+[
+  {
+    "version": "0.1.25",
+    "lines": [
+      "Engine moves add their own What's new line, so this window never misses a version."
+    ]
+  },
+  {
+    "version": "0.1.24",
+    "lines": [
+      "Works with Meitou 0.27.0 and newer (it needs that version now)."
+    ]
+  },
+  {
+    "version": "0.1.23",
+    "lines": [
+      "The storehouse reaches its own outpost (plus 30 m), not 1.5 km: storages, machines and loose items in nearby towns are left alone."
+    ]
+  },
+  {
+    "version": "0.1.22",
+    "lines": [
+      "Haulers gather loose items only within 100 m of the storage with Pick up ticked (setting Loose item reach), not the whole 1500 m range.",
+      "The end-of-round flush puts things only into the network's storages, never a storage elsewhere in range."
+    ]
+  },
+  {
+    "version": "0.1.21",
+    "lines": [
+      "This window: what changed since the version you last played."
+    ]
+  },
+  {
+    "version": "0.1.20",
+    "lines": [
+      "Haulers keep what they pick up from farms and the ground (it was lost, and outputs were copied).",
+      "A card with Pick up ticked is a step of the grid even without wires: on its turn haulers bring it a loose item."
+    ]
+  },
+  {
+    "version": "0.1.19",
+    "lines": [
+      "Haulers empty their own resources and spare food into storage at the end of each round of the grid."
+    ]
+  },
+  {
+    "version": "0.1.18",
+    "lines": [
+      "Works with Meitou 0.24.5 and newer."
+    ]
+  },
+  {
+    "version": "0.1.17",
+    "lines": [
+      "The flow grid's card details show a short step line and the wire numbers; wire labels have more room."
+    ]
+  },
+  {
+    "version": "0.1.16",
+    "lines": [
+      "New storehouse model: the same A-frame, roofed in salvaged metal plates."
+    ]
+  },
+  {
+    "version": "0.1.15",
+    "lines": [
+      "Haulers never fill a storage whose Put priority is Forbidden.",
+      "The storehouse stacks items 10 times larger (was 4)."
+    ]
+  },
+  {
+    "version": "0.1.14",
+    "lines": [
+      "Haulers no longer get stuck carrying leftovers: they go to the storehouse, the nearest storage, or the ground."
+    ]
+  },
+  {
+    "version": "0.1.13",
+    "lines": [
+      "Shift + right-click on the storehouse gives the selected people the hauler job."
+    ]
+  },
+  {
+    "version": "0.1.12",
+    "lines": [
+      "Flow grid highlights: show unlinked cards, full storages (red) and senders with nothing to send (amber)."
+    ]
+  },
+  {
+    "version": "0.1.11",
+    "lines": [
+      "An Order toggle on the flow grid: work the whole grid in turn, or always start from the top left."
+    ]
+  },
+  {
+    "version": "0.1.10",
+    "lines": [
+      "Cards that pick up loose items have a red line along their bottom."
+    ]
+  },
+  {
+    "version": "0.1.9",
+    "lines": [
+      "The flow grid grows a row whenever a card reaches its bottom row."
+    ]
+  },
+  {
+    "version": "0.1.8",
+    "lines": [
+      "Haulers work the flow grid like a page: left to right, top to bottom, then round again.",
+      "Copies of a card, each linked somewhere else, share its goods in turn. A Help button explains it."
+    ]
+  },
+  {
+    "version": "0.1.6",
+    "lines": [
+      "The hauling network is shown only as the flow grid; the list view is gone."
+    ]
+  },
+  {
+    "version": "0.1.5",
+    "lines": [
+      "A Pick up box on each card: haulers bring it loose items it takes."
+    ]
+  },
+  {
+    "version": "0.1.4",
+    "lines": [
+      "Copies of a card on the flow grid, so wires can meet a storage nearby."
+    ]
+  },
+  {
+    "version": "0.1.3",
+    "lines": [
+      "The Manage storehouse key (N, rebindable) opens the selected storehouse's window."
+    ]
+  },
+  {
+    "version": "0.1.1",
+    "lines": [
+      "Manage storehouse is the panel's only button, so other mods' lines cannot hide it."
+    ]
+  }
+]
