@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.26",
+    "lines": [
+      "A Rename button on every building you built gives it a name of your own, shown on its panel, inventory and jobs."
+    ]
+  },
+  {
     "version": "0.1.25",
     "lines": [
       "Engine moves add their own What's new line, so this window never misses a version."

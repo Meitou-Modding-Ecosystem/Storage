@@ -1,6 +1,6 @@
 {
   "id": "storage",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "apiVersion": 3,
   "gameVersion": ">=0.27.0",
   "assemblies": [
