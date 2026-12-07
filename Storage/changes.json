@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.28",
+    "lines": [
+      "Production hold on every machine that makes something: make until a stock of X, then resume at Y. It pauses machines on a Meitou with the production hold hook."
+    ]
+  },
+  {
     "version": "0.1.27",
     "lines": [
       "Shop counters and other buildings with an inventory show on the flow grid. Haulers fill them only once they are on the grid."
