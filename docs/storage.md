@@ -126,8 +126,9 @@ Cancel, Esc or a click outside changes nothing.
   outputs and benches' finished items (inputs and bags in grids left out). Outside every outpost, the machine and the owner's storages within
   the game's source range.
 - **Rule** (`HoldRule`): a free item pauses at stock >= X; a paused one resumes at stock <= Y, or without Y below X.
-- **Pausing** needs the engine's `ModContext.AddProductionHold(Func<World, string, string, bool>)` (`ProductionHook`, by reflection): the engine
-  asks it whether production of an item at a site is paused. A held machine makes nothing and its operator goes on to the next job; a bench
+- **Pausing** needs the engine's `Meitou.Simulation.Production.IProductionHold` (`ProductionHook`): found by name, implemented by a type
+  emitted at load (only `Holds`, so it adds no tick step) and added as the `hold hook` system. The engine asks it whether production of an
+  item at a site is paused. A held machine makes nothing and its operator goes on to the next job; a bench
   works its first queued craft that is not held; a held farm harvests but waits to replant. On a Meitou without the hook the holds are kept and
   shown, and the button says it needs a newer Meitou.
 - **Save:** the mod's `holds` save data (`HoldSystem`, version 1): each held machine's site, amounts and paused items.

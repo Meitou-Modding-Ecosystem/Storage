@@ -91,13 +91,24 @@ public sealed class HoldTests
 public sealed class HoldPanelTests
 {
     /// <summary>
-    /// A context type that has the hook, as a newer Meitou's would.
+    /// What a hold is asked, shaped like the engine's.
     /// </summary>
-    sealed class Hooked
-    {
-        public Func<Meitou.Simulation.World, string, string, bool>? Holds;
+    public readonly record struct Ask(long Tick, string Site, string Item);
 
-        public void AddProductionHold(Func<Meitou.Simulation.World, string, string, bool> holds) => Holds = holds;
+    /// <summary>
+    /// A hold interface shaped like the engine's IProductionHold.
+    /// </summary>
+    public interface IHold : Meitou.Simulation.ITickSystem
+    {
+        bool Holds(Meitou.Simulation.World world, in Ask ask);
+    }
+
+    /// <summary>
+    /// An interface that is not a hold: Holds takes no ask.
+    /// </summary>
+    public interface INotHold : Meitou.Simulation.ITickSystem
+    {
+        bool Holds(Meitou.Simulation.World world);
     }
 
     [Fact]
@@ -120,8 +131,44 @@ public sealed class HoldPanelTests
     [Fact]
     public void The_hook_is_found_only_where_the_engine_has_it()
     {
-        Assert.NotNull(ProductionHook.Find(typeof(Hooked)));
-        Assert.Equal(ProductionHook.Find(typeof(Meitou.Modding.ModContext)) is not null,
-            typeof(Meitou.Modding.ModContext).GetMethod(ProductionHook.Method) is not null);
+        Assert.Equal(typeof(IHold), ProductionHook.Fits(typeof(IHold)));
+        Assert.Null(ProductionHook.Fits(typeof(INotHold)));
+        Assert.Null(ProductionHook.Fits(null));
+        Assert.Equal(typeof(Meitou.Simulation.World).Assembly.GetType(ProductionHook.Interface) is not null, ProductionHook.Find() is not null);
+    }
+
+    [Fact]
+    public void The_run_time_hold_answers_for_the_site_and_item_asked()
+    {
+        var hold = (IHold)ProductionHook.Create(typeof(IHold), (site, item) => site == "well" && item == "water");
+
+        Assert.True(hold.Holds(null!, new Ask(1, "well", "water")));
+        Assert.False(hold.Holds(null!, new Ask(1, "well", "wheat")));
+        Assert.False(hold.Holds(null!, new Ask(1, "bench", "water")));
+    }
+
+    [Fact]
+    public void The_run_time_hold_has_no_tick_step_of_its_own()
+    {
+        var hold = ProductionHook.Create(typeof(IHold), (_, _) => true);
+
+        hold.Schedule(null!);
+        hold.SlowWorld(null!);
+        var map = hold.GetType().GetInterfaceMap(typeof(Meitou.Simulation.ITickSystem));
+        Assert.All(map.TargetMethods, m => Assert.Equal(typeof(Meitou.Simulation.ITickSystem), m.DeclaringType));
+    }
+
+    [Fact]
+    public void The_engine_hold_answers_through_its_own_interface_where_it_has_one()
+    {
+        var hold = ProductionHook.Find();
+        Assert.SkipWhen(hold is null, "this engine has no production hold hook");
+
+        var system = ProductionHook.Create(hold!, (site, item) => site == "well" && item == "water");
+        var method = hold!.GetMethod("Holds")!;
+        var ask = method.GetParameters()[1].ParameterType.GetElementType()!;
+
+        Assert.True((bool)method.Invoke(system, [null, Activator.CreateInstance(ask, 1L, "well", "water")])!);
+        Assert.False((bool)method.Invoke(system, [null, Activator.CreateInstance(ask, 1L, "well", "wheat")])!);
     }
 }

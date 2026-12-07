@@ -51,8 +51,13 @@ public sealed class StorageMod : IMod, IModDataPhase
         var data = new ScanData(ItemCatalog.From(context.Data), record => names.GetValueOrDefault(record));
         context.AddSystem("storage", _ => _latest = new StorageSystem(data), SystemAnchor.End);
         context.AddSystem("holds", _ => _holds = new HoldSystem(), SystemAnchor.End);
-        bool hooked = ProductionHook.TryRegister(context, (_, site, item) => _holds?.Holds(site, item) == true);
-        if (!hooked) context.Log("This Meitou cannot pause machines: production holds are kept but do nothing until a newer version.");
+        var hold = ProductionHook.Find();
+        bool hooked = hold is not null;
+        if (hold is not null)
+            context.AddSystem("hold hook", _ => ProductionHook.Create(hold, (site, item) => _holds?.Holds(site, item) == true), SystemAnchor.End);
+        else
+            context.Log("This Meitou cannot pause machines: production holds are kept but do nothing until a newer version.");
+
         var seen = settings.Settings.First(s => s.Key == nameof(StorageSettings.SeenVersion));
         var holdWindow = new HoldWindow(() => _holds, () => hooked);
         context.AddUi(new StorageUi(() => _latest, context, version => seen.Set(version), holdWindow));
