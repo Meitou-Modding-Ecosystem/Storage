@@ -35,6 +35,11 @@ public sealed class StorageUi : IUiExtension
     readonly WhatsNewWindow _whatsNew;
 
     /// <summary>
+    /// The Rename button and its name box, on every building the player built.
+    /// </summary>
+    readonly RenameWindow _rename = new();
+
+    /// <summary>
     /// Frames drawn so far, counted by the frame callback.
     /// </summary>
     long _frame;
@@ -92,6 +97,7 @@ public sealed class StorageUi : IUiExtension
         registration.AddKeyInput(Key);
         _window.Register(registration);
         _whatsNew.Register(registration);
+        _rename.Register(registration);
         StorageWindows.AddReach(registration, Ids.Storehouse, () => StorageSettings.Current.AccessMetres * 10f);
     }
 
@@ -110,10 +116,16 @@ public sealed class StorageUi : IUiExtension
     }
 
     /// <summary>
-    /// The window's key: Esc closes it.
+    /// The windows' key: Esc closes the topmost.
     /// </summary>
     bool Key(UiKeyInput input)
     {
+        if (input.Cancel && _rename.IsOpen)
+        {
+            _rename.Close();
+            return true;
+        }
+
         if (input.Cancel && _whatsNew.IsOpen)
         {
             _whatsNew.Close();
