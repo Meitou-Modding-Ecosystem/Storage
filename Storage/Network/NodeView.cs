@@ -77,6 +77,12 @@ public sealed class NodeView
     public bool PutForbidden { get; init; }
 
     /// <summary>
+    /// Whether haulers put things into it only as part of the network, never as leftovers while it is off the flow grid: an inventory that is no storage building, such
+    /// as a shop counter, whose goods are for sale: once the player places it on the flow grid.
+    /// </summary>
+    public bool WiredOnly { get; init; }
+
+    /// <summary>
     /// What it holds now and could send, in its own order.
     /// </summary>
     public IReadOnlyList<Stock> Holds { get; init; } = [];

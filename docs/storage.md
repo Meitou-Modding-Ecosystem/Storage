@@ -40,7 +40,9 @@ Deferred, Normal, Preferred, Important, High, Critical (the engine's `StoragePri
 ## Hauling network
 
 Every finished storage and machine of the player's within range, rescanned on load, when the window opens, every 60 ticks and with Rescan,
-shown on the flow grid (below). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
+shown on the flow grid (below). Any other building with an inventory and no production (a shop counter, a mod's chest) counts as a storage:
+it takes what the player could put in by hand, and haulers fill it only while it is on the grid, never with leftovers (its goods may be for
+sale). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
 it, or when its Pick up box is ticked.
 
 - A link leaves from one card of its source (its own or a copy) and moves what the source holds now and the target takes now. A card's links
