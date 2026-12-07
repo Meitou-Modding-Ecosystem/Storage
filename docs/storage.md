@@ -40,7 +40,9 @@ Deferred, Normal, Preferred, Important, High, Critical (the engine's `StoragePri
 ## Hauling network
 
 Every finished storage and machine of the player's within range, rescanned on load, when the window opens, every 60 ticks and with Rescan,
-shown on the flow grid (below). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
+shown on the flow grid (below). Any other building with an inventory and no production (a shop counter, a mod's chest) counts as a storage:
+it takes what the player could put in by hand, and haulers fill it only while it is on the grid, never with leftovers (its goods may be for
+sale). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
 it, or when its Pick up box is ticked.
 
 - A link leaves from one card of its source (its own or a copy) and moves what the source holds now and the target takes now. A card's links
@@ -105,6 +107,13 @@ made into items as the game's haulers make it.
 Every item stack in range by category and sub-category, each line naming its container. The search box has a brighter fill, the tabs' hue. Hovering or clicking a line shows its container and
 distance; right-clicking sends the lead selected character there and opens the container on arrival (Engine support). The search takes plain
 text (any part, ignoring case) or, with Regex ticked, a regular expression, over item names or container names.
+
+## Building names
+
+Every building the player built and owns gets a `Rename` button on its panel (`RenameWindow`). It opens a RENAME box (at most 40 characters)
+holding the building's name; RENAME or Enter sends the engine's `RenameSite`, Cancel, Esc or a click outside changes nothing. The name, trimmed,
+replaces the building's own on its panel, inventory titles and the job list (`Hauling to: <name>`); an empty one gives the building's own back.
+The engine keeps it in the save (`meitou custom name`) and shows it without the mod; Meitou 0.27.0 dropped its own button for it.
 
 ## What's new
 
