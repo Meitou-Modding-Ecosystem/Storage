@@ -1,5 +1,6 @@
 using System.Numerics;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Construction;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Items;
@@ -102,12 +103,12 @@ public static class NetworkScan
     #region Nodes
 
     /// <summary>
-    /// A site's node: a storage, a machine with inputs or an output (crafting benches aside); null for any other building.
+    /// A site's node: a storage or other inventory, a machine with inputs or an output (crafting benches aside); null for any other building.
     /// </summary>
     static NodeView? Node(BuildSite site, BuildSite storehouse, Machine machine, ScanData data, Probes probes)
     {
         string name = NameOf(site, data.BuildingName);
-        if (machine.Data.IsStorage && machine.Storage is { } grid)
+        if (HoldsItems(machine) && machine.Storage is { } grid)
         {
             var kind = site.Id == storehouse.Id ? NodeKind.Storehouse : NodeKind.Storage;
             return Storage(site, name, kind, machine, grid, probes);
@@ -119,13 +120,32 @@ public static class NetworkScan
     }
 
     /// <summary>
-    /// A storage's node: it sends what it holds and takes what its limits allow (the storehouse: anything; its filters decide).
+    /// Whether a machine is a node that holds items: a storage building, or any other building with an inventory and no production (a shop
+    /// counter, function 9, or a mod's chest).
+    /// </summary>
+    public static bool HoldsItems(Machine machine) =>
+        machine.Storage is not null
+        && (machine.Data.IsStorage || machine.Craft is null && machine.Inputs.Length == 0 && machine.Output is null);
+
+    /// <summary>
+    /// What a node that holds items takes: the storehouse anything (its filters decide); a storage building its limits; any other inventory what
+    /// the player may put in by hand (<see cref="MachineData.TakesByHand"/>: its list, else weapons in a WEAPON one, else anything).
+    /// </summary>
+    public static ItemSet TakenByStorage(MachineData data, NodeKind kind) =>
+        kind == NodeKind.Storehouse ? ItemSet.Everything
+        : data.StorageLimit.Count > 0 ? ItemSet.Of(data.StorageLimit)
+        : data.IsStorage ? ItemSet.OfType(data.ItemTypeLimit)
+        : data.ItemTypeLimit == FcsRecordType.Weapon ? ItemSet.OfType(FcsRecordType.Weapon)
+        : ItemSet.Everything;
+
+    /// <summary>
+    /// A storage's node: it sends what it holds and takes what its limits allow (<see cref="TakenByStorage"/>). An inventory that is no storage
+    /// building (a shop counter) is filled only once it is on the flow grid (<see cref="NodeView.WiredOnly"/>).
     /// </summary>
     static NodeView Storage(BuildSite site, string name, NodeKind kind, Machine machine, Inventory grid, Probes probes)
     {
         var data = machine.Data;
-        var takes = kind == NodeKind.Storehouse ? ItemSet.Everything
-            : data.StorageLimit.Count > 0 ? ItemSet.Of(data.StorageLimit) : ItemSet.OfType(data.ItemTypeLimit);
+        var takes = TakenByStorage(data, kind);
         var holds = grid.Items
             .Where(i => i.Contents is null)
             .GroupBy(i => (i.Record, i.Type))
@@ -137,6 +157,7 @@ public static class NetworkScan
             Gives = data.StorageLimit.Count > 0 ? ItemSet.Of(data.StorageLimit) : ItemSet.Everything, Takes = takes, Holds = holds,
             Room = (record, _) => probes.Fits(grid, record) ? StorageRoom : 0,
             PutForbidden = machine.PutPriority == Meitou.Simulation.Items.StoragePriority.Forbidden,
+            WiredOnly = !data.IsStorage && kind != NodeKind.Storehouse,
         };
     }
 

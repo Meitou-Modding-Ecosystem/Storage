@@ -40,7 +40,9 @@ Deferred, Normal, Preferred, Important, High, Critical (the engine's `StoragePri
 ## Hauling network
 
 Every finished storage and machine of the player's within range, rescanned on load, when the window opens, every 60 ticks and with Rescan,
-shown on the flow grid (below). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
+shown on the flow grid (below). Any other building with an inventory and no production (a shop counter, a mod's chest) counts as a storage:
+it takes what the player could put in by hand, and haulers fill it only while it is on the grid, never with leftovers (its goods may be for
+sale). Only the storehouse is in the network at first; a node joins when it is dropped on the grid, when a link names
 it, or when its Pick up box is ticked.
 
 - A link leaves from one card of its source (its own or a copy) and moves what the source holds now and the target takes now. A card's links
@@ -106,14 +108,22 @@ Every item stack in range by category and sub-category, each line naming its con
 distance; right-clicking sends the lead selected character there and opens the container on arrival (Engine support). The search takes plain
 text (any part, ignoring case) or, with Regex ticked, a regular expression, over item names or container names.
 
+## Building names
+
+Every building the player built and owns gets a `Rename` button on its panel (`RenameWindow`). It opens a RENAME box (at most 40 characters)
+holding the building's name; RENAME or Enter sends the engine's `RenameSite`, Cancel, Esc or a click outside changes nothing. The name, trimmed,
+replaces the building's own on its panel, inventory titles and the job list (`Hauling to: <name>`); an empty one gives the building's own back.
+The engine keeps it in the save (`meitou custom name`) and shows it without the mod; Meitou 0.27.0 dropped its own button for it.
+
 ## What's new
 
 Once a game is ready (loaded or new), a window lists what changed in each release since the version the player last saw (`Changes`,
 `WhatsNewWindow`). The X in its top right, a click outside it or Esc closes it, and the version is then kept as seen in the hidden setting
 `SeenVersion` (`meitou.user.json`). It shows only when the mod is newer than that version; with none kept (the window is new), only when
 the loaded save has the mod's data, listing the newest 5 releases. A player new to the mod gets no window: the version is kept at once.
-Each version bump that changes what players get adds an entry at the top of `Changes.All` (`ChangesTests` checks it matches
-`meitou.json`).
+The list is `Storage/changes.json` (embedded; newest first, entries `{"version", "lines"}`). Each version bump that changes what players
+get adds an entry at the top (`ChangesTests` checks it matches `meitou.json`); engine-update adds a "Works with Meitou X.Y.Z" entry itself
+when it bumps the version.
 
 ## Engine support
 

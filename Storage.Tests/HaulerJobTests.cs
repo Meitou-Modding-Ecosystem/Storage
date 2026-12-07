@@ -88,6 +88,23 @@ public sealed class LeftoverTests
     }
 
     [Fact]
+    public void Leftovers_never_go_to_a_shop_counter_off_the_flow_grid()
+    {
+        var network = new HaulingNetwork(House);
+        var counter = new NodeView
+        {
+            Site = "ab", Name = "Shop Counter", Record = "counter", Kind = NodeKind.Storage, Takes = ItemSet.Everything,
+            Room = (_, _) => 50, WiredOnly = true,
+        };
+        var input = Input(network, null, null, Storehouse(0), counter);
+
+        Assert.Equal([new Drop(Haulers.Ground, 30)], Haulers.PutAway(input, Vector3.Zero, Water)!.Drops);
+
+        network.SetActive("ab", true);
+        Assert.Equal([new Drop("ab", 30)], Haulers.PutAway(input, Vector3.Zero, Water)!.Drops);
+    }
+
+    [Fact]
     public void Leftovers_nothing_takes_are_ditched_at_the_storehouse()
     {
         var network = new HaulingNetwork(House);

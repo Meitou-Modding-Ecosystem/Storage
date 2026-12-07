@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="changes.json" LogicalName="Storage.changes.json" />
   </ItemGroup>
 
 </Project>

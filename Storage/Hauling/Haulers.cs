@@ -257,7 +257,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
 
     /// <summary>
     /// Where leftover units of a record go: the storehouse while it has room, else the network's node with room nearest the hauler, else
-    /// any in range (not with <paramref name="networkOnly"/>); null for none.
+    /// any in range but a <see cref="NodeView.WiredOnly"/> one (not with <paramref name="networkOnly"/>); null for none.
     /// </summary>
     static (NodeView? Target, int Room) LeftoverTarget(PlanInput input, NodeView storehouse, Vector3 at, string record, FcsRecordType type,
         bool networkOnly = false)
@@ -267,7 +267,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
 
         var nearest = input.Nodes.Values
             .Where(n => n.Site != storehouse.Site && n.RoomFor(record, type) > 0)
-            .Where(n => !networkOnly || input.Network.IsActive(n.Site))
+            .Where(n => (!networkOnly && !n.WiredOnly) || input.Network.IsActive(n.Site))
             .OrderBy(n => input.Network.IsActive(n.Site) ? 0 : 1)
             .ThenBy(n => Vector3.DistanceSquared(n.Position, at))
             .ThenBy(n => n.Site, StringComparer.Ordinal)
