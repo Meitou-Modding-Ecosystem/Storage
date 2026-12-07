@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.26",
+    "lines": [
+      "Shop counters and other buildings with an inventory show on the flow grid. Haulers fill them only once they are on the grid."
+    ]
+  },
+  {
     "version": "0.1.25",
     "lines": [
       "Engine moves add their own What's new line, so this window never misses a version."
