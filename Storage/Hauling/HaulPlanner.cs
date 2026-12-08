@@ -58,7 +58,7 @@ public static class HaulPlanner
     /// again, and the first card with something to carry goes, so every card has its turn before any comes up again and a node with several
     /// cards (copies) linked to different targets sends to each in turn: the grid's A, B, C. With <see cref="FlowOrder.TopLeftFirst"/> they are
     /// tried from the top left every time instead. Within a card the stock with the highest storehouse filter tier goes first. A node that picks
-    /// up loose items has a step of its own card too: when that card sends nothing now, it gathers a loose item into the node (<see cref="LooseTrip"/>).
+    /// up loose items has a step of its own card too (a source whose Take priority is Forbidden sends nothing, but its Pick up still gathers): when that card sends nothing now, it gathers a loose item into the node (<see cref="LooseTrip"/>).
     /// </summary>
     static Trip? LinkTrip(PlanInput input, Vector3 at, int budget)
     {
@@ -71,7 +71,7 @@ public static class HaulPlanner
             var (from, card, position) = order[(start + k) % order.Count];
             if (!input.Nodes.TryGetValue(from, out var source)) continue;
 
-            if (BestOfCard(input, source, card, position, budget) is { } trip) return trip;
+            if (!source.TakeForbidden && BestOfCard(input, source, card, position, budget) is { } trip) return trip;
             if (card == 0 && input.Network.PicksUp(from) && LooseTrip(input, source, position, at, budget) is { } loose) return loose;
         }
 
