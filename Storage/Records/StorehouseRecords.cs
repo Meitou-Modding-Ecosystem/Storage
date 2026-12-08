@@ -82,6 +82,9 @@ public static class StorehouseRecords
         record.Ints["itemtype limit"] = (int)FcsRecordType.Item;
         record.Floats["stackable bonus mult"] = StackMult;
         record.Strings["building category"] = Category;
+        // Never the look's build menu group: copied from a stand-in look another mod put in a group (Forgotten Buildings groups the Storage Chest
+        // as "General Storage Chest"), the storehouse would fold into that group behind its default member and seem missing from the menu.
+        record.Strings["building group"] = "";
         record.Strings["Description"] = Description;
         SetCost(record);
         return record;

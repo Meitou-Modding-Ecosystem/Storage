@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.36",
+    "lines": [
+      "The storehouse always has its own place in the build menu: with Forgotten Buildings and no Storage.mod it could hide inside the Storage Chest's group."
+    ]
+  },
+  {
     "version": "0.1.35",
     "lines": [
       "Problems no longer marks a machine or storage \"Nothing to send\" just because it is empty at the moment; only when what it holds is not taken by its links' targets."
