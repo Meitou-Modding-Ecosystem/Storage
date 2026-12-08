@@ -52,13 +52,15 @@ public static class StorehouseRecords
     public static FcsRecord? Build(GameDatabase game) => Look(game) is { } look ? Storehouse(look) : null;
 
     /// <summary>
-    /// Queues the storehouse and its unlock: <c>_Default Start</c> gains it in <c>enable buildings</c> (a reference set adds that entry).
+    /// Queues the storehouse and its unlocks: every start research gains it in <c>enable buildings</c> (a reference set adds that entry), and the
+    /// Storehouse research unlocks it as a fallback.
     /// </summary>
     public static void Apply(Meitou.Modding.ModDataContext context)
     {
         if (Build(context.Data) is not { } storehouse) return;
 
         context.Apply(storehouse);
+        context.Apply(Research(context.Data));
         foreach (string research in StartResearch(context.Data))
             context.Edit(research).References["enable buildings"] = [new FcsReference(Ids.Storehouse, 0, 0, 0)];
     }
@@ -78,6 +80,47 @@ public static class StorehouseRecords
             .Where(id => game.Find(id) is { Type: FcsRecordType.Research })
             .Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>
+    /// The Storehouse research's hours at the bench before the research rate: one, the least a research takes.
+    /// </summary>
+    public const int ResearchHours = 1;
+
+    /// <summary>
+    /// The research tree group the Storehouse research falls back to when no research unlocks a General storage building.
+    /// </summary>
+    public const string ResearchCategory = "Buildings";
+
+    /// <summary>
+    /// The Storehouse research: tech level 1, an hour, no cost and no requirements, so a game whose start finished no research that unlocks the
+    /// storehouse (a mod that strips the start research) can still get it at any bench. Grouped with the research that unlocks a General storage.
+    /// </summary>
+    public static FcsRecord Research(GameDatabase game)
+    {
+        var record = RecordKit.New(Ids.StorehouseResearch, FcsRecordType.Research, "Storehouse");
+        record.Ints["level"] = 1;
+        record.Ints["time"] = ResearchHours;
+        record.Strings["category"] = StorageResearchCategory(game) ?? ResearchCategory;
+        record.Strings["description"] = "Plans for a large general storage with haulers. Most starts already know them.";
+        RecordKit.Links(record, "enable buildings", (Ids.Storehouse, 0, 0));
+        return record;
+    }
+
+    /// <summary>
+    /// The category of the first research (by string id) that unlocks a General storage building; null for none.
+    /// </summary>
+    static string? StorageResearchCategory(GameDatabase game) =>
+        game.OfType(FcsRecordType.Research)
+            .Where(r => r.GetReferences("enable buildings").Any(b => IsGeneralStorage(game, b.TargetStringId)))
+            .OrderBy(r => r.StringId, StringComparer.Ordinal)
+            .Select(r => r.GetString("category"))
+            .FirstOrDefault(c => c.Length > 0);
+
+    /// <summary>
+    /// Whether <paramref name="id"/> is a BUILDING with General storage functionality.
+    /// </summary>
+    static bool IsGeneralStorage(GameDatabase game, string id) =>
+        game.Find(id) is { Type: FcsRecordType.Building } building && building.GetReferences("functionality").Any(f => f.TargetStringId == GeneralStorage);
 
     /// <summary>
     /// The storehouse record copied from <paramref name="look"/>.

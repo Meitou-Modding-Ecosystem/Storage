@@ -86,6 +86,30 @@ public sealed class StorehouseRecordTests
     }
 
     [Fact]
+    public void The_storehouse_research_is_a_free_level_one_unlock_beside_the_storage_research()
+    {
+        var research = StorehouseRecords.Research(Database());
+        Assert.Equal(StorehouseRecords.ResearchCategory, research.Strings["category"]);
+
+        // Grouped with the research that unlocks a General storage building.
+        var db = Database();
+        var crates = new FcsRecord { StringId = "40-test.mod", Flags = 0x10, Name = "Crates", RecordType = FcsRecordType.Research };
+        crates.Strings["category"] = "Storage";
+        crates.References["enable buildings"] = [new FcsReference("10-test.mod", 0, 0, 0)];
+        var file = new FcsFile();
+        file.Records.Add(crates);
+        db.Apply(file, "research.mod");
+        research = StorehouseRecords.Research(db);
+
+        Assert.Equal((Ids.StorehouseResearch, FcsRecordType.Research), (research.StringId, research.RecordType));
+        Assert.Equal("Storage", research.Strings["category"]);
+        Assert.Equal((1, StorehouseRecords.ResearchHours), (research.Ints["level"], research.Ints["time"]));
+        Assert.Equal(Ids.Storehouse, Assert.Single(research.References["enable buildings"]).TargetStringId);
+        Assert.False(research.References.ContainsKey("cost"));
+        Assert.False(research.References.ContainsKey("requirements"));
+    }
+
+    [Fact]
     public void No_storehouse_without_a_look_or_general_storage()
     {
         Assert.Null(StorehouseRecords.Build(new GameDatabase()));
