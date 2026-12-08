@@ -43,9 +43,9 @@ public readonly record struct Drop(string Target, int Count);
 /// <summary>
 /// A hauler's trip (docs/storage.md "Haulers"): pick up <see cref="Count"/> units of one record at <see cref="From"/>, then drop them off in
 /// order. A link trip names the grid position of the card it serves (<see cref="Step"/>, -1 for any other trip): once picked up, the network's
-/// cursor moves to it, so the next trip looks from the card after it.
+/// cursor moves to it, so the next trip looks from the card after it. <see cref="Card"/> is that card's number on its node (0 the node itself).
 /// </summary>
-public sealed record Trip(PickPlace From, string Record, FcsRecordType Type, int Count, IReadOnlyList<Drop> Drops, int Step = -1)
+public sealed record Trip(PickPlace From, string Record, FcsRecordType Type, int Count, IReadOnlyList<Drop> Drops, int Step = -1, int Card = 0)
 {
     /// <summary>
     /// The trip once only <paramref name="picked"/> of its units were picked up: it drops off in its order until the units run out.

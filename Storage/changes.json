@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.1.32",
+    "lines": [
+      "Production holds show as Pause at and Resume at bars under Condition, Pause at filling as stock nears it. On a Meitou that allows it, click a bar to type an amount or use its - and + buttons."
+    ]
+  },
+  {
+    "version": "0.1.31",
+    "lines": [
+      "Manage storehouse stands first among the building panel's mod buttons and Rename last, on a Meitou that orders them."
+    ]
+  },
+  {
+    "version": "0.1.30",
+    "lines": [
+      "A source linked to several storages feeds them in turn: after a delivery to A the next goes to B, so one iron ore at a time no longer always lands in A."
+    ]
+  },
+  {
+    "version": "0.1.28",
+    "lines": [
+      "Production hold on every machine that makes something: make until a stock of X, then resume at Y. It pauses machines on a Meitou with the production hold hook."
+    ]
+  },
+  {
     "version": "0.1.27",
     "lines": [
       "Shop counters and other buildings with an inventory show on the flow grid. Haulers fill them only once they are on the grid."

@@ -57,7 +57,7 @@ public sealed class Errand(int job, string storehouse, Trip trip)
 /// (<see cref="HaulPlanner"/>), starts it on the job's row and the system's serial step walks it on: pick up, then each drop-off, then anything
 /// left over back into the storehouse.
 /// </summary>
-public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string, int> served) : IJobSource
+public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string, Trip> served) : IJobSource
 {
     #region Errands
 
@@ -337,7 +337,8 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     }
 
     /// <summary>
-    /// Picks the trip's units up and cuts the trip to what was picked; a link trip moves the network's cursor to its card. False when nothing was picked.
+    /// Picks the trip's units up and cuts the trip to what was picked; a link trip moves the network's cursor to its card and, when units were
+    /// picked, the card's turn to its first target. False when nothing was picked.
     /// </summary>
     bool PickUp(World world, int slot, Errand errand)
     {
@@ -348,10 +349,14 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         errand.Picked = true;
 
         // the card has had its turn even when its goods were gone, so the round goes on past it
-        if (trip.Step >= 0) served(errand.Storehouse, trip.Step);
-        if (picked <= 0) return false;
+        if (picked <= 0)
+        {
+            if (trip.Step >= 0) served(errand.Storehouse, trip);
+            return false;
+        }
 
         errand.Trip = trip.Cut(picked);
+        if (trip.Step >= 0) served(errand.Storehouse, errand.Trip);
         var who = world.Characters.IdOf(slot);
         Note(who, trip.Record, trip.Type);
         _lasting[who] = world.LastingIds.GetOrGive(who);

@@ -93,7 +93,9 @@ nearest the hauler that takes it, else into the nearest storage or machine in ra
 1. Steps: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
    that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
    gone when the hauler got there has still had its turn. A Pick up node's own card, when its links carry nothing now, brings it the
-   loose item nearest the hauler that it takes.
+   loose item nearest the hauler that it takes. A card linked to several targets fills them in link order, starting at the target after the
+   one its last delivery went to (the card's turn), so a source with too little for all of them feeds each in turn (A, B, C, A...). A trip
+   whose goods were gone does not move the turn.
 2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
    loose items within Loose item reach with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
    storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest
@@ -115,6 +117,31 @@ holding the building's name; RENAME or Enter sends the engine's `RenameSite`, Ca
 replaces the building's own on its panel, inventory titles and the job list (`Hauling to: <name>`); an empty one gives the building's own back.
 The engine keeps it in the save (`meitou custom name`) and shows it without the mod; Meitou 0.27.0 dropped its own button for it.
 
+## Production holds
+
+Every machine of the player's that makes an item (a production machine's or farm's output, a crafting bench's queue; not a storage) gets a
+`Pause at` bar under Condition (the stock filling toward X, value stock/X or Off, "(paused)" while it waits) and a `Resume at` bar (Y against X)
+(`HoldWindow`). Where the engine's bars take clicks (`UiBuildingRow.Press` / `Step`, found by reflection: `BarControls`), a click on a bar opens
+the window and its - / + buttons step the amount by 1 (Shift 10; below 0 is Off, Resume at stays below Pause at); on an older Meitou a
+`Production hold` button opens it. The window takes **Pause at** X and **Resume at** Y (blank: off; Y must be below X); SET or Enter sends `SetHoldCommand`,
+Cancel, Esc or a click outside changes nothing.
+
+- **Stock** (`HoldStock`, every 30 ticks): in a player outpost, every complete, standing building of the machine's owner there: storage grids,
+  outputs and benches' finished items (inputs and bags in grids left out). Outside every outpost, the machine and the owner's storages within
+  the game's source range.
+- **Rule** (`HoldRule`): a free item pauses at stock >= X; a paused one resumes at stock <= Y, or without Y below X.
+- **Pausing** needs the engine's `Meitou.Simulation.Production.IProductionHold` (`ProductionHook`): found by name, implemented by a type
+  emitted at load (only `Holds`, so it adds no tick step) and added as the `hold hook` system. The engine asks it whether production of an
+  item at a site is paused. A held machine makes nothing and its operator goes on to the next job; a bench
+  works its first queued craft that is not held; a held farm harvests but waits to replant. On a Meitou without the hook the holds are kept and
+  shown, and the button says it needs a newer Meitou.
+- **Save:** the mod's `holds` save data (`HoldSystem`, version 1): each held machine's site, amounts and paused items.
+
+## Panel order
+
+On a Meitou with `UiBuildingAction.Priority` (set by reflection, `PanelOrder`), Manage storehouse shows above other mods' building panel buttons
+(priority 10), Production hold in load order (0) and Rename below the building's own mods' buttons (-10). Without it the buttons keep load order.
+
 ## What's new
 
 Once a game is ready (loaded or new), a window lists what changed in each release since the version the player last saw (`Changes`,
@@ -133,6 +160,6 @@ by reflection. Without them (Meitou 0.24.0) a click opens the inventory at the g
 ## Save
 
 Each storehouse's filters, its network's cursor, nodes (in or out, grid cell, copies' cells and Pick up) and links (with the card each leaves)
-are saved in the mod's save data (`StorageSave`, version 6, with the network's order and what each hauler carries for the job, by its lasting id; version 4 reads as whole
+are saved in the mod's save data (`StorageSave`, version 7, with the network's order, each card's turn and what each hauler carries for the job, by its lasting id; version 4 reads as whole
 grid in turn). Versions before 4 read with each link on its source's own card and their split and turn
 dropped; version 2 with Pick up on the storehouse only, and version 1 with no copies.
