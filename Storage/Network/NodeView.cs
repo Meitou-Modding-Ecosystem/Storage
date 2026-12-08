@@ -77,12 +77,6 @@ public sealed class NodeView
     public bool PutForbidden { get; init; }
 
     /// <summary>
-    /// Whether the player set its Take priority to Forbidden: haulers take nothing out of it down the network's links, as the game's own workers
-    /// take nothing from it.
-    /// </summary>
-    public bool TakeForbidden { get; init; }
-
-    /// <summary>
     /// Whether haulers put things into it only as part of the network, never as leftovers while it is off the flow grid: an inventory that is no storage building, such
     /// as a shop counter, whose goods are for sale: once the player places it on the flow grid.
     /// </summary>
