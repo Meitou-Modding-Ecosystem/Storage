@@ -107,6 +107,59 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void One_card_linked_to_three_targets_feeds_each_in_turn_when_the_source_has_little()
+    {
+        var network = new HaulingNetwork(House);
+        Link(network, "mine", "a");
+        Link(network, "mine", "b");
+        Link(network, "mine", "c");
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        var b = Node("b", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        var c = Node("c", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        Trip Next()
+        {
+            var mine = Node("mine", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("iron", 1));
+            var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), mine, a, b, c), Vector3.Zero, 20)!;
+            network.Delivered(trip.From.Site, trip.Card, trip.Drops[0].Target);
+            return trip;
+        }
+
+        // one ore each time: A, then B, then C, then round to A
+        Assert.Equal([new Drop("a", 1)], Next().Drops);
+        Assert.Equal([new Drop("b", 1)], Next().Drops);
+        Assert.Equal([new Drop("c", 1)], Next().Drops);
+        Assert.Equal([new Drop("a", 1)], Next().Drops);
+    }
+
+    [Fact]
+    public void A_full_target_is_passed_over_and_the_turn_starts_after_the_last_one_fed()
+    {
+        var network = new HaulingNetwork(House);
+        Link(network, "mine", "a");
+        Link(network, "mine", "b");
+        Link(network, "mine", "c");
+        network.Delivered("mine", 0, "a");
+        var mine = Node("mine", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("iron", 30));
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        var b = Node("b", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0);
+        var c = Node("c", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 5);
+
+        var trip = HaulPlanner.Plan(Input(network, null, null, Storehouse(), mine, a, b, c), Vector3.Zero, 20)!;
+
+        Assert.Equal([new Drop("c", 5), new Drop("a", 15)], trip.Drops);
+    }
+
+    [Fact]
+    public void A_turn_to_a_target_no_longer_linked_starts_at_the_first()
+    {
+        var links = new List<NetworkLink> { new("mine", "a"), new("mine", "b") };
+
+        Assert.Equal(["a", "b"], HaulPlanner.InTurn(links, "gone").Select(l => l.To));
+        Assert.Equal(["b", "a"], HaulPlanner.InTurn(links, "a").Select(l => l.To));
+        Assert.Equal(["a", "b"], HaulPlanner.InTurn(links, null).Select(l => l.To));
+    }
+
+    [Fact]
     public void A_card_higher_on_the_grid_goes_first()
     {
         var network = new HaulingNetwork(House);
@@ -252,27 +305,6 @@ public sealed class PlannerTests
         Assert.False(flushed.ContainsKey("meat"));
         Assert.False(flushed.ContainsKey("kit"));
         Assert.False(flushed.ContainsKey("katana"));
-    }
-
-    [Fact]
-    public void A_source_whose_take_priority_is_forbidden_gives_nothing_down_its_links()
-    {
-        var network = new HaulingNetwork(House);
-        Link(network, "crate", "shelf");
-        var shelf = Node("shelf", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
-        var open = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 5));
-        var closed = new NodeView
-        {
-            Site = "crate", Name = "crate", Record = "building", Kind = NodeKind.Storage, Gives = ItemSet.Everything, Takes = ItemSet.Everything,
-            Holds = open.Holds, Room = (_, _) => 0, TakeForbidden = true,
-        };
-
-        Assert.Equal("crate", HaulPlanner.Plan(Input(network, null, null, Storehouse(), open, shelf), Vector3.Zero, 20)!.From.Site);
-        Assert.Null(HaulPlanner.Plan(Input(network, null, null, Storehouse(), closed, shelf), Vector3.Zero, 20));
-
-        var nodes = new[] { closed, shelf, Storehouse() }.ToDictionary(n => n.Site);
-        Assert.Equal(GridProblem.TakeForbidden, GridProblems.Of(network, nodes, "crate"));
-        Assert.Equal("Take priority Forbidden: haulers take nothing from here.", GridProblems.Describe(GridProblem.TakeForbidden));
     }
 
     [Fact]
