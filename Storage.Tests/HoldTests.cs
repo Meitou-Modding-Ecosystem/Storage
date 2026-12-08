@@ -122,10 +122,41 @@ public sealed class HoldPanelTests
     }
 
     [Fact]
-    public void The_bar_shows_stock_against_the_amount()
+    public void The_bars_fill_toward_the_pause_amount()
     {
-        Assert.Equal("25/50", Storage.Ui.HoldWindow.Value(new HoldView(50, null, "wheat", 25, false)));
-        Assert.Equal("60/50 (from 20)", Storage.Ui.HoldWindow.Value(new HoldView(50, 20, "wheat", 60, true)));
+        Assert.Equal(0.5f, Storage.Ui.HoldWindow.Fill(25, 50));
+        Assert.Equal(1f, Storage.Ui.HoldWindow.Fill(60, 50));
+        Assert.Equal(0f, Storage.Ui.HoldWindow.Fill(25, null));
+        Assert.Equal(1f, Storage.Ui.HoldWindow.Fill(0, 0));
+    }
+
+    [Theory]
+    [InlineData(null, null, false, 1, 1, null)]
+    [InlineData(null, null, false, 10, 10, null)]
+    [InlineData(null, null, false, -1, null, null)]
+    [InlineData(5, 3, false, -10, null, null)]
+    [InlineData(5, 3, false, -2, 3, 2)]
+    [InlineData(50, null, true, 10, 50, 10)]
+    [InlineData(50, 45, true, 10, 50, 49)]
+    [InlineData(50, 5, true, -10, 50, null)]
+    [InlineData(null, null, true, 1, null, null)]
+    public void A_step_changes_the_amount_and_keeps_resume_below_pause(int? until, int? at, bool resume, int delta, int? wantUntil, int? wantAt)
+    {
+        Assert.Equal((wantUntil, wantAt), Storage.Ui.HoldWindow.Stepped(until, at, resume, delta));
+    }
+
+    [Fact]
+    public void The_bars_take_controls_only_where_the_engine_has_them()
+    {
+        var row = new Meitou.Game.Ui.UiBuildingRow("Pause at", 0.5f);
+        int presses = 0;
+        var with = Storage.Ui.BarControls.With(row, () => presses++, _ => { });
+
+        Assert.Same(row, with);
+        Assert.Equal(typeof(Meitou.Game.Ui.UiBuildingRow).GetProperty("Step") is not null, Storage.Ui.BarControls.Clickable);
+        var press = typeof(Meitou.Game.Ui.UiBuildingRow).GetProperty("Press")?.GetValue(with) as Action;
+        press?.Invoke();
+        Assert.Equal(Storage.Ui.BarControls.Clickable ? 1 : 0, presses);
     }
 
     [Fact]

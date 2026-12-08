@@ -120,8 +120,10 @@ The engine keeps it in the save (`meitou custom name`) and shows it without the 
 ## Production holds
 
 Every machine of the player's that makes an item (a production machine's or farm's output, a crafting bench's queue; not a storage) gets a
-`Production hold` button and, while a hold is on, a `Make until` bar under Condition (stock / amount, "(paused)" while it waits)
-(`HoldWindow`). The window takes **Make until** X and **Resume at** Y (blank: off; Y must be below X); SET or Enter sends `SetHoldCommand`,
+`Pause at` bar under Condition (the stock filling toward X, value stock/X or Off, "(paused)" while it waits) and a `Resume at` bar (Y against X)
+(`HoldWindow`). Where the engine's bars take clicks (`UiBuildingRow.Press` / `Step`, found by reflection: `BarControls`), a click on a bar opens
+the window and its - / + buttons step the amount by 1 (Shift 10; below 0 is Off, Resume at stays below Pause at); on an older Meitou a
+`Production hold` button opens it. The window takes **Pause at** X and **Resume at** Y (blank: off; Y must be below X); SET or Enter sends `SetHoldCommand`,
 Cancel, Esc or a click outside changes nothing.
 
 - **Stock** (`HoldStock`, every 30 ticks): in a player outpost, every complete, standing building of the machine's owner there: storage grids,

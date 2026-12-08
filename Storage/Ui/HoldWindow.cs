@@ -1,14 +1,17 @@
 using System.Globalization;
 using System.Numerics;
+using System.Reflection;
 using Meitou.Game.Ui;
 using Storage.Holds;
 
 namespace Storage.Ui;
 
 /// <summary>
-/// A machine's production hold on its panel (docs/storage.md "Production holds"): a Make until bar under Condition (the outpost's stock of the item
-/// against the amount), a Production hold button, and its window with Make until and Resume at boxes (blank: off). SET (or Enter) sends
-/// <see cref="SetHoldCommand"/>; Cancel, Esc or a click outside changes nothing. Host thread.
+/// A machine's production hold on its panel (docs/storage.md "Production holds"): Pause at and Resume at bars under Condition (the outpost's stock
+/// of the item against the pause amount, the resume amount against it). Where the engine's bars take a click and - / + buttons
+/// (<see cref="BarControls"/>) a click opens the window and the buttons step the amount; on an older Meitou a Production hold button opens it. The
+/// window has Pause at and Resume at boxes (blank: off); SET (or Enter) sends <see cref="SetHoldCommand"/>; Cancel, Esc or a click outside changes
+/// nothing. Host thread.
 /// </summary>
 public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
 {
@@ -98,37 +101,81 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
             : null;
 
     /// <summary>
-    /// The Make until bar's number column: the stock against the amount, and the resume amount when there is one.
-    /// </summary>
-    public static string Value(HoldView view) =>
-        view.ResumeAt is { } at ? $"{view.Stock}/{view.MakeUntil} (from {at})" : $"{view.Stock}/{view.MakeUntil}";
-
-    /// <summary>
     /// The machine's site when the selected building is a machine of the player's that takes a hold; null otherwise.
     /// </summary>
     string? HoldableOf(UiBuildingContext context) =>
         context.Building is { Owned: true, SiteId: { } site } && holds() is { } system && system.Holdable(site) ? site : null;
 
     /// <summary>
-    /// The Production hold button.
+    /// The Production hold button, only where the bars cannot be clicked.
     /// </summary>
     IEnumerable<UiBuildingAction> Lines(UiBuildingContext context)
     {
-        if (HoldableOf(context) is not { } site) return [];
+        if (BarControls.Clickable || HoldableOf(context) is not { } site) return [];
 
         return [new UiBuildingAction("Production hold", hooked() ? Tooltip : NoHookTooltip, () => Open(site, context))];
     }
 
     /// <summary>
-    /// The Make until bar of a held machine: the stock against the amount, "Paused" in its name while production waits.
+    /// The Pause at and Resume at bars of a machine that takes a hold: Pause at fills with the stock toward the amount ("(paused)" in its name
+    /// while production waits), Resume at with its amount against Pause at; Off without one.
     /// </summary>
     IEnumerable<UiBuildingRow> Rows(UiBuildingContext context)
     {
-        if (HoldableOf(context) is not { } site || holds()?.Views.GetValueOrDefault(site) is not { MakeUntil: { } until } view) return [];
+        if (HoldableOf(context) is not { } site) return [];
 
-        string name = view.Paused ? "Make until (paused)" : "Make until";
-        float fraction = until > 0 ? Math.Clamp(view.Stock / (float)until, 0, 1) : 1;
-        return [new UiBuildingRow(name, fraction, Value(view), hooked() ? Tooltip : NoHookTooltip)];
+        var rule = holds()?.Rule(site);
+        var view = holds()?.Views.GetValueOrDefault(site);
+        int? until = rule?.MakeUntil, at = rule?.ResumeAt;
+        string tip = !hooked() ? NoHookTooltip : BarControls.Clickable ? Tooltip + BarControls.Hint : Tooltip;
+        var pause = new UiBuildingRow(view is { Paused: true } ? "Pause at (paused)" : "Pause at", Fill(view?.Stock ?? 0, until),
+            until is null ? "Off" : $"{view?.Stock ?? 0}/{until}", tip);
+        var resume = new UiBuildingRow("Resume at", Fill(at ?? 0, until), at?.ToString(CultureInfo.InvariantCulture) ?? "Off", tip);
+
+        return
+        [
+            BarControls.With(pause, () => Open(site, context), d => Step(context, site, until, at, resume: false, d)),
+            BarControls.With(resume, () => Open(site, context), d => Step(context, site, until, at, resume: true, d)),
+        ];
+    }
+
+    /// <summary>
+    /// A bar's fill: <paramref name="amount"/> over the pause amount, empty while it is off.
+    /// </summary>
+    public static float Fill(int amount, int? until) => until is > 0 ? Math.Clamp(amount / (float)until, 0, 1) : until == 0 ? 1 : 0;
+
+    /// <summary>
+    /// A - or + press on a bar: sends the stepped amounts.
+    /// </summary>
+    static void Step(UiBuildingContext context, string site, int? until, int? at, bool resume, int delta)
+    {
+        var (u, a) = Stepped(until, at, resume, delta);
+        if (u == until && a == at) return;
+
+        context.Enqueue(new SetHoldCommand(site, u, a) { Tick = context.Tick });
+    }
+
+    /// <summary>
+    /// The amounts after a step of <paramref name="delta"/> on the Pause at bar or (<paramref name="resume"/>) the Resume at bar: below 0 turns it
+    /// off, a + on Off starts at the step, Resume at needs Pause at and stays below it.
+    /// </summary>
+    public static (int? Until, int? At) Stepped(int? until, int? at, bool resume, int delta)
+    {
+        if (!resume) until = StepAmount(until, delta);
+        else if (until is not null) at = StepAmount(at, delta);
+
+        if (until is null) return (null, null);
+        if (at >= until) at = until > 0 ? until - 1 : null;
+        return (until, at);
+    }
+
+    /// <summary>
+    /// One amount stepped: Off and + starts at the step, below 0 is Off, at most <see cref="HoldRule.MaxAmount"/>.
+    /// </summary>
+    static int? StepAmount(int? amount, int delta)
+    {
+        int next = (amount ?? (delta > 0 ? 0 : -1)) + delta;
+        return next < 0 ? null : Math.Min(next, HoldRule.MaxAmount);
     }
 
     /// <summary>
@@ -178,8 +225,8 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
         var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
         var panel = new UiNode("hold-panel") { Placement = placement, Style = _panel };
         panel.Children.Add(Text("hold-title", "PRODUCTION HOLD", _title, 12));
-        panel.Children.Add(Text("hold-hint", hooked() ? "Leave Resume at blank to start again just below Make until." : NoHookTooltip, _label, 40));
-        panel.Children.Add(Field("hold-until", "Make until", _until, _typeUntil, 76, _focus));
+        panel.Children.Add(Text("hold-hint", hooked() ? "Leave Resume at blank to start again just below Pause at." : NoHookTooltip, _label, 40));
+        panel.Children.Add(Field("hold-until", "Pause at", _until, _typeUntil, 76, _focus));
         panel.Children.Add(Field("hold-at", "Resume at", _at, _typeAt, 116, focus: false));
         _focus = false;
         float buttonWidth = 120;
@@ -226,4 +273,49 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
             Text = caption,
             Action = action,
         };
+}
+
+/// <summary>
+/// The engine's clickable building panel bars (<c>UiBuildingRow.Press</c> and <c>Step</c>), found by reflection: on a Meitou without them the bars
+/// only show state.
+/// </summary>
+public static class BarControls
+{
+    /// <summary>
+    /// The bar's click.
+    /// </summary>
+    static readonly PropertyInfo? PressProperty = Find("Press", typeof(Action));
+
+    /// <summary>
+    /// The bar's - and + buttons.
+    /// </summary>
+    static readonly PropertyInfo? StepProperty = Find("Step", typeof(Action<int>));
+
+    /// <summary>
+    /// The bars' tooltip addition where they take clicks.
+    /// </summary>
+    public const string Hint = " Click the bar to type an amount; - and + change it by 1, Shift by 10.";
+
+    /// <summary>
+    /// Whether the running Meitou's bars take a click and - / + buttons.
+    /// </summary>
+    public static bool Clickable => PressProperty is not null && StepProperty is not null;
+
+    /// <summary>
+    /// <paramref name="row"/> with its click and steps where the bars take them; as it is otherwise.
+    /// </summary>
+    public static UiBuildingRow With(UiBuildingRow row, Action press, Action<int> step)
+    {
+        if (!Clickable) return row;
+
+        PressProperty!.SetValue(row, press);
+        StepProperty!.SetValue(row, step);
+        return row;
+    }
+
+    /// <summary>
+    /// A settable property of the bar type; null when it has none of that type.
+    /// </summary>
+    static PropertyInfo? Find(string name, Type type) =>
+        typeof(UiBuildingRow).GetProperty(name) is { CanWrite: true } p && p.PropertyType == type ? p : null;
 }
