@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.30",
+    "lines": [
+      "Manage storehouse stands first among the building panel's mod buttons and Rename last, on a Meitou that orders them."
+    ]
+  },
+  {
     "version": "0.1.29",
     "lines": [
       "Haulers take nothing down a wire out of a storage whose Take priority is Forbidden. With Problems on, such a card shows red."

@@ -133,6 +133,11 @@ Cancel, Esc or a click outside changes nothing.
   shown, and the button says it needs a newer Meitou.
 - **Save:** the mod's `holds` save data (`HoldSystem`, version 1): each held machine's site, amounts and paused items.
 
+## Panel order
+
+On a Meitou with `UiBuildingAction.Priority` (set by reflection, `PanelOrder`), Manage storehouse shows above other mods' building panel buttons
+(priority 10), Production hold in load order (0) and Rename below the building's own mods' buttons (-10). Without it the buttons keep load order.
+
 ## What's new
 
 Once a game is ready (loaded or new), a window lists what changed in each release since the version the player last saw (`Changes`,

@@ -89,7 +89,7 @@ public sealed class RenameWindow
     {
         if (Renamable(context.Building, context.Snapshot) is not { } site) return [];
 
-        return [new UiBuildingAction("Rename", Tooltip, () => Open(site, context))];
+        return [new UiBuildingAction("Rename", Tooltip, () => Open(site, context)).At(PanelOrder.Every)];
     }
 
     /// <summary>

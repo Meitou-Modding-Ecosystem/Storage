@@ -119,7 +119,7 @@ public sealed class StorageUi : IUiExtension
 
         _panel = (site, _frame);
         string caption = _window.Shows(site) ? "Close storehouse settings" : "Manage storehouse";
-        return [new UiBuildingAction(caption, "Storage filters and priorities, the hauling network and everything in range.", () => _window.Toggle(site))];
+        return [new UiBuildingAction(caption, "Storage filters and priorities, the hauling network and everything in range.", () => _window.Toggle(site)).At(PanelOrder.Own)];
     }
 
     /// <summary>
