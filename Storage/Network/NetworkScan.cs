@@ -157,6 +157,7 @@ public static class NetworkScan
             Gives = data.StorageLimit.Count > 0 ? ItemSet.Of(data.StorageLimit) : ItemSet.Everything, Takes = takes, Holds = holds,
             Room = (record, _) => probes.Fits(grid, record) ? StorageRoom : 0,
             PutForbidden = machine.PutPriority == Meitou.Simulation.Items.StoragePriority.Forbidden,
+            TakeForbidden = machine.TakePriority == Meitou.Simulation.Items.StoragePriority.Forbidden,
             WiredOnly = !data.IsStorage && kind != NodeKind.Storehouse,
         };
     }
