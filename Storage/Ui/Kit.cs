@@ -48,20 +48,55 @@ public sealed class Kit(WindowKeys keys)
     }
 
     /// <summary>
+    /// <paramref name="text"/> broken at spaces into at most <paramref name="lines"/> lines that fit <paramref name="width"/> pixels; a word longer
+    /// than a line is cut, and the last line is cut with an ellipsis when the text runs on.
+    /// </summary>
+    public static List<string> Wrap(string text, float width, int lines, float scale = 1)
+    {
+        int most = Math.Max(1, (int)(width / (CharWidth * scale)));
+        var result = new List<string>();
+        string rest = text.Trim();
+        while (rest.Length > 0 && result.Count < lines - 1 && rest.Length > most)
+        {
+            int cut = rest.LastIndexOf(' ', most);
+            if (cut <= 0) cut = most;
+            result.Add(rest[..cut].TrimEnd());
+            rest = rest[cut..].TrimStart();
+        }
+
+        if (rest.Length > 0 || result.Count == 0) result.Add(Fit(rest, width, scale));
+        return result;
+    }
+
+    /// <summary>
     /// A fresh node id.
     /// </summary>
     public string Id(string kind) => $"storage-{kind}-{_made++}";
 
     /// <summary>
-    /// A label.
+    /// A label; one cut to fit shows the whole text as its tooltip.
     /// </summary>
     public UiNode Label(string text, float left, float top, float width, float height, string? style = null) =>
-        new(Id("label"), UiNodeKind.Label)
+        Label(text, text, left, top, width, height, style);
+
+    /// <summary>
+    /// A label showing <paramref name="text"/> (cut to fit); where what it shows is not all of <paramref name="whole"/>, the whole is its tooltip.
+    /// </summary>
+    public UiNode Label(string text, string whole, float left, float top, float width, float height, string? style = null)
+    {
+        string shown = Fit(text, width);
+        bool cut = shown != whole;
+        return new UiNode(Id("label"), UiNodeKind.Label)
         {
             Placement = new UiPlacement(width, height, Left: left, Top: top),
             Style = style ?? keys.Text,
-            Text = Fit(text, width),
+            Text = shown,
+            Tooltip = cut ? whole : "",
+            // Never a mouse target: the game shows a label's tooltip while the pointer is over it anyway, and a pickable label on a card would take
+            // the card's clicks and drags once its tooltip is up.
+            Pickable = false,
         };
+    }
 
     /// <summary>
     /// A button running <paramref name="argument"/> (<see cref="Args"/>); a disabled one never runs it.

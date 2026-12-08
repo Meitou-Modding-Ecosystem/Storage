@@ -26,7 +26,8 @@ public enum GridProblem : byte
     PutForbidden,
 
     /// <summary>
-    /// It sends down links, but holds nothing any of its targets takes: those links have nothing to carry.
+    /// It sends down links and holds things, but none of them is taken by any of its targets: those links have nothing to carry. (Holding
+    /// nothing right now is no problem.)
     /// </summary>
     NothingToSend,
 }
@@ -83,8 +84,12 @@ public static class GridProblems
     /// <summary>
     /// Whether the source holds something one of its targets takes.
     /// </summary>
-    static bool HasWork(NodeView source, List<NetworkLink> outOf, IReadOnlyDictionary<string, NodeView> nodes) =>
-        outOf.Any(l => nodes.TryGetValue(l.To, out var target) && source.Holds.Any(s => s.Count > 0 && target.Takes.Contains(s.Record, s.Type)));
+    static bool HasWork(NodeView source, List<NetworkLink> outOf, IReadOnlyDictionary<string, NodeView> nodes)
+    {
+        // Empty now is no problem: a machine's output, a mine's ore or a storage's stock comes and goes, and the links carry it when it is there.
+        var held = source.Holds.Where(s => s.Count > 0).ToList();
+        return held.Count == 0 || outOf.Any(l => nodes.TryGetValue(l.To, out var target) && held.Any(s => target.Takes.Contains(s.Record, s.Type)));
+    }
 
     /// <summary>
     /// What the grid says about a problem, for the card's details.
@@ -93,7 +98,7 @@ public static class GridProblems
     {
         GridProblem.Full => "Full: no room for what its links bring.",
         GridProblem.PutForbidden => "Put priority Forbidden: haulers put nothing here.",
-        GridProblem.NothingToSend => "Nothing to send: it holds nothing its links' targets take.",
+        GridProblem.NothingToSend => "Nothing to send: none of what it holds is taken by its links' targets.",
         GridProblem.Unlinked => "Unlinked: no wire in or out, and Pick up is off.",
         _ => "",
     };

@@ -55,6 +55,20 @@ public sealed class StorehouseRecordTests
     }
 
     [Fact]
+    public void The_storehouse_never_joins_its_looks_build_menu_group()
+    {
+        // A stand-in look that another mod put in a group (Forgotten Buildings: the Storage Chest in "General Storage Chest").
+        var db = Database();
+        var change = new FcsRecord { StringId = "10-test.mod", Flags = 0x11, Name = "Crate", RecordType = FcsRecordType.Building };
+        change.Strings["building group"] = "General Storage Chest";
+        var file = new FcsFile();
+        file.Records.Add(change);
+        db.Apply(file, "grouping.mod");
+
+        Assert.Equal("", StorehouseRecords.Build(db)!.Strings["building group"]);
+    }
+
+    [Fact]
     public void No_storehouse_without_a_look_or_general_storage()
     {
         Assert.Null(StorehouseRecords.Build(new GameDatabase()));
