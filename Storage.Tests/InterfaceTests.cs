@@ -263,7 +263,8 @@ public sealed class InterfaceTests
         var whole = kit.Label("Bread", 0, 0, 100, 20);
 
         Assert.Equal("Medium Storage: Building Material", cut.Tooltip);
-        Assert.True(cut.Pickable);
+        // The game shows a label's tooltip under the pointer without it being a mouse target; a pickable label would take a card's clicks.
+        Assert.False(cut.Pickable);
         Assert.Equal("", whole.Tooltip);
         Assert.False(whole.Pickable);
     }

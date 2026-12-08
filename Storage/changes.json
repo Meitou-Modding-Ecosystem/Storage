@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.34",
+    "lines": [
+      "A card on the flow grid can be clicked and dragged while its name's tooltip is showing."
+    ]
+  },
+  {
     "version": "0.1.33",
     "lines": [
       "Long building names in the flow grid's details wrap onto a second line, and any text cut short in the Storage window shows in full when you hover it."

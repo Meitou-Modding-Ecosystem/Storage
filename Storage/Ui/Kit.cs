@@ -92,7 +92,9 @@ public sealed class Kit(WindowKeys keys)
             Style = style ?? keys.Text,
             Text = shown,
             Tooltip = cut ? whole : "",
-            Pickable = cut,
+            // Never a mouse target: the game shows a label's tooltip while the pointer is over it anyway, and a pickable label on a card would take
+            // the card's clicks and drags once its tooltip is up.
+            Pickable = false,
         };
     }
 
