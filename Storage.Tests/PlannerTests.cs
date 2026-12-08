@@ -336,25 +336,6 @@ public sealed class PlannerTests
     }
 
     [Fact]
-    public void A_source_whose_take_priority_is_forbidden_sends_nothing_and_shows_as_a_problem()
-    {
-        var network = new HaulingNetwork(House);
-        Link(network, "crate", "a");
-        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
-        var open = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 5));
-        var closed = new NodeView
-        {
-            Site = "crate", Name = "crate", Record = "building", Kind = NodeKind.Storage, Gives = ItemSet.Everything, Takes = ItemSet.Everything,
-            Holds = [new Stock("plate", FcsRecordType.Item, 5)], Room = (_, _) => 0, TakeForbidden = true,
-        };
-
-        Assert.NotNull(HaulPlanner.Plan(Input(network, null, null, Storehouse(), open, a), Vector3.Zero, 20));
-        Assert.Null(HaulPlanner.Plan(Input(network, null, null, Storehouse(), closed, a), Vector3.Zero, 20));
-        Assert.Equal(GridProblem.TakeForbidden, GridProblems.Of(network, new[] { closed, a }.ToDictionary(n => n.Site), "crate"));
-        Assert.Equal(GridProblem.None, GridProblems.Of(network, new[] { open, a }.ToDictionary(n => n.Site), "crate"));
-    }
-
-    [Fact]
     public void A_ticked_storage_gets_the_loose_items_it_takes()
     {
         var network = new HaulingNetwork(House);

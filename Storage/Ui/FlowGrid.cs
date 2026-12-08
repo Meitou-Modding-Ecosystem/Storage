@@ -360,7 +360,7 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// A card's style while the highlights are on: red for full or a forbidden Put or Take priority, amber for nothing to send (Problems), grey-violet for unlinked (Unlinked, or
+    /// A card's style while the highlights are on: red for full, amber for nothing to send (Problems), grey-violet for unlinked (Unlinked, or
     /// Problems), else the plain card.
     /// </summary>
     string Highlight(Kit kit, StorehouseView view, string site)
@@ -369,7 +369,7 @@ public sealed class FlowGrid(ManageWindow window)
         {
             switch (GridProblems.Of(view.Network, _nodes, site))
             {
-                case GridProblem.Full or GridProblem.PutForbidden or GridProblem.TakeForbidden: return kit.Keys.CardBad;
+                case GridProblem.Full or GridProblem.PutForbidden: return kit.Keys.CardBad;
                 case GridProblem.NothingToSend: return kit.Keys.CardWarn;
                 case GridProblem.Unlinked: return kit.Keys.CardLoose;
             }
