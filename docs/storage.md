@@ -76,7 +76,7 @@ card shows its node's name (wrapped onto a second line when long), what it holds
 the haulers and what each is doing. A label cut to fit anywhere in the window shows its whole text as a tooltip. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
 Assign selected.
 
-**Highlights:** two toggles at the foot of the details box (under Take out of the network) colour the cards. **Unlinked** shades every card with no wire in or out grey-violet. **Problems** shades a card red when links bring it things but it has no room for any of what their sources hold now (full), amber when it sends down links but holds nothing their targets take (nothing to send), and grey-violet when it has no wire and Pick up is off (`GridProblems`). A picked card with a problem says which under the toggles.
+**Highlights:** two toggles at the foot of the details box (under Take out of the network) colour the cards. **Unlinked** shades every card with no wire in or out grey-violet. **Problems** shades a card red when links bring it things but it has no room for any of what their sources hold now (full), amber when it sends down links and holds things, but none its targets take (nothing to send; holding nothing at the moment, as a machine between batches, is no problem), and grey-violet when it has no wire and Pick up is off (`GridProblems`). A picked card with a problem says which under the toggles.
 
 **Add a copy** puts another card of the picked node (its second line reads Copy 1, Copy 2...) in the free cell nearest its own, up to 8
 copies; **Remove copy** takes the picked copy off with the links it sends (later copies' links move down with their cards). A copy is the same
