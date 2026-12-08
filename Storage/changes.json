@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.35",
+    "lines": [
+      "Problems no longer marks a machine or storage \"Nothing to send\" just because it is empty at the moment; only when what it holds is not taken by its links' targets."
+    ]
+  },
+  {
     "version": "0.1.34",
     "lines": [
       "A card on the flow grid can be clicked and dragged while its name's tooltip is showing."
