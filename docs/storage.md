@@ -72,8 +72,8 @@ The network as cards on a grid 10 columns wide and at least 12 rows tall, growin
 order at the start. Drag a card to move it (onto another card: they swap), drag from a card's ▸ port onto another card to link them, and drag
 a node from the tray onto a cell to add it. Each wire starts at the card it leaves, labelled with that card's step in the grid order (2), with
 its place among the card's links after a dot when the card sends down several (2.1, 2.2), and ends at the target's closest card. Clicking a
-card shows what it holds, its step ("Step 17 of 23"), the links it sends each with its wire's number ("17.1 → Soap Shelf"), Pick up, Add a copy and Take out of the network; with no card picked the box lists
-the haulers and what each is doing. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
+card shows its node's name (wrapped onto a second line when long), what it holds, its step ("Step 17 of 23"), the links it sends each with its wire's number ("17.1 → Soap Shelf"), Pick up, Add a copy and Take out of the network; with no card picked the box lists
+the haulers and what each is doing. A label cut to fit anywhere in the window shows its whole text as a tooltip. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
 Assign selected.
 
 **Highlights:** two toggles at the foot of the details box (under Take out of the network) colour the cards. **Unlinked** shades every card with no wire in or out grey-violet. **Problems** shades a card red when links bring it things but it has no room for any of what their sources hold now (full), amber when it sends down links but holds nothing their targets take (nothing to send), and grey-violet when it has no wire and Pick up is off (`GridProblems`). A picked card with a problem says which under the toggles.
