@@ -273,11 +273,16 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     }
 
     /// <summary>
-    /// A hauler picked up a link trip's units: the network's cursor moves to its card, so the next trip looks from the card after it.
+    /// A hauler went to pick up a link trip's units: the network's cursor moves to its card, so the next trip looks from the card after it. When
+    /// it picked some up, the card's turn moves to the trip's first target, so the card's next trip starts at the target after it.
     /// </summary>
-    void Served(string storehouse, int position)
+    void Served(string storehouse, Trip trip)
     {
-        if (_storehouses.TryGetValue(storehouse, out var state)) state.Network.Cursor = position;
+        if (!_storehouses.TryGetValue(storehouse, out var state)) return;
+
+        state.Network.Cursor = trip.Step;
+        if (trip.Count > 0 && trip.From.Kind == PickKind.Node && trip.Drops is [var first, ..])
+            state.Network.Delivered(trip.From.Site, trip.Card, first.Target);
     }
 
     #endregion

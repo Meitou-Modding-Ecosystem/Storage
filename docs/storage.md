@@ -93,7 +93,9 @@ nearest the hauler that takes it, else into the nearest storage or machine in ra
 1. Steps: the first card in the grid order (from the one after the card last served, or from the top left with **top left first**)
    that has something to carry; within a card, what goes into the storehouse at the higher filter tier first. A card whose goods were
    gone when the hauler got there has still had its turn. A Pick up node's own card, when its links carry nothing now, brings it the
-   loose item nearest the hauler that it takes.
+   loose item nearest the hauler that it takes. A card linked to several targets fills them in link order, starting at the target after the
+   one its last delivery went to (the card's turn), so a source with too little for all of them feeds each in turn (A, B, C, A...). A trip
+   whose goods were gone does not move the turn.
 2. Otherwise gathering: allowed machine outputs no link takes, into the storehouse; and (setting **Haulers gather loose items**, on by default)
    loose items within Loose item reach with no owner or the player's, to each node in the network whose **Pick up** box is ticked and that takes them (the
    storehouse only what its filters allow). Highest tier first (the storehouse's filter tier, Normal for any other node), then the item nearest
@@ -151,6 +153,6 @@ by reflection. Without them (Meitou 0.24.0) a click opens the inventory at the g
 ## Save
 
 Each storehouse's filters, its network's cursor, nodes (in or out, grid cell, copies' cells and Pick up) and links (with the card each leaves)
-are saved in the mod's save data (`StorageSave`, version 6, with the network's order and what each hauler carries for the job, by its lasting id; version 4 reads as whole
+are saved in the mod's save data (`StorageSave`, version 7, with the network's order, each card's turn and what each hauler carries for the job, by its lasting id; version 4 reads as whole
 grid in turn). Versions before 4 read with each link on its source's own card and their split and turn
 dropped; version 2 with Pick up on the storehouse only, and version 1 with no copies.
