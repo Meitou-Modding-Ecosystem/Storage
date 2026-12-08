@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.38",
+    "lines": [
+      "New research \"Storehouse\" (tech level 1, an hour, free): a way to the storehouse for any start that does not unlock it already."
+    ]
+  },
+  {
     "version": "0.1.37",
     "lines": [
       "The storehouse is in the build menu whatever start you pick, also starts from other mods that bring research of their own."

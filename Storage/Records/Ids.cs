@@ -16,6 +16,11 @@ public static class Ids
     public const string Storehouse = "1-" + FileName;
 
     /// <summary>
+    /// The Storehouse research: a cheap level 1 research that unlocks the storehouse too, for a start that finishes no research at all.
+    /// </summary>
+    public const string StorehouseResearch = "2-" + FileName;
+
+    /// <summary>
     /// The building the structure import made from <c>Structures/storehouse.glb</c> (block 0 of <c>Structures/ids.json</c>): the storehouse's look.
     /// </summary>
     public const string StorehouseLook = "900000-" + FileName;
