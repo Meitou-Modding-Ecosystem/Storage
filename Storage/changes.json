@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.32",
+    "lines": [
+      "Production holds show as Pause at and Resume at bars under Condition, Pause at filling as stock nears it. On a Meitou that allows it, click a bar to type an amount or use its - and + buttons."
+    ]
+  },
+  {
     "version": "0.1.31",
     "lines": [
       "Manage storehouse stands first among the building panel's mod buttons and Rename last, on a Meitou that orders them."
