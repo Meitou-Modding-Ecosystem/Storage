@@ -15,6 +15,11 @@ public sealed class FlowGrid(ManageWindow window)
     #region Layout
 
     /// <summary>
+    /// The most lines the details box gives the picked node's name.
+    /// </summary>
+    const int NameLines = 2;
+
+    /// <summary>
     /// A cell's size, a card's inset in its cell, a wire's thickness, the port's width and the tray's width, pixels.
     /// </summary>
     const float CellWidth = 104, CellHeight = 52, Inset = 5, InsetX = 15, Thickness = 2, PortWidth = 14, TrayWidth = 240;
@@ -177,8 +182,14 @@ public sealed class FlowGrid(ManageWindow window)
             return;
         }
 
-        box.Children.Add(kit.Label(node.Name, 6, 4, TrayWidth - 12, 22, kit.Keys.Head));
-        float y = 28;
+        float y = 4;
+        foreach (string line in Kit.Wrap(node.Name, TrayWidth - 12, NameLines))
+        {
+            box.Children.Add(kit.Label(line, node.Name, 6, y, TrayWidth - 12, 22, kit.Keys.Head));
+            y += 20;
+        }
+
+        y += 4;
         foreach (var stock in node.Holds.OrderByDescending(s => s.Count).Take(2))
         {
             string name = window.Catalog?.Find(stock.Record)?.Name ?? stock.Record;

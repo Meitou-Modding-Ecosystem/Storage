@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.33",
+    "lines": [
+      "Long building names in the flow grid's details wrap onto a second line, and any text cut short in the Storage window shows in full when you hover it."
+    ]
+  },
+  {
     "version": "0.1.32",
     "lines": [
       "Production holds show as Pause at and Resume at bars under Condition, Pause at filling as stock nears it. On a Meitou that allows it, click a bar to type an amount or use its - and + buttons."

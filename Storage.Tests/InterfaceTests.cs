@@ -241,4 +241,30 @@ public sealed class InterfaceTests
         Assert.False(NetworkTab.PickUpUnderline(network, well));
         Assert.False(NetworkTab.PickUpUnderline(network, Fixtures.Storehouse()));
     }
+
+    [Fact]
+    public void A_long_name_wraps_at_a_space_onto_a_second_line()
+    {
+        Assert.Equal(["Medium Storage: Building", "Material"], Storage.Ui.Kit.Wrap("Medium Storage: Building Material", 228, 2));
+        Assert.Equal(["Bread"], Storage.Ui.Kit.Wrap("Bread", 228, 2));
+        var cut = Storage.Ui.Kit.Wrap(new string('x', 40) + " " + new string('y', 40), 100, 2);
+        Assert.Equal(2, cut.Count);
+        Assert.EndsWith("…", cut[1]);
+    }
+
+    [Fact]
+    public void A_cut_label_shows_the_whole_text_as_its_tooltip()
+    {
+        var keys = new Storage.Ui.WindowKeys("w", "t", "h", "x", "i", "b", "bt", "tb", "to", "r", "ro", "f", "c", "co", "ce", "cn", "wi", "p", "pl",
+            "cb", "cw", "cl", "a");
+        var kit = new Storage.Ui.Kit(keys);
+
+        var cut = kit.Label("Medium Storage: Building Material", 0, 0, 100, 20);
+        var whole = kit.Label("Bread", 0, 0, 100, 20);
+
+        Assert.Equal("Medium Storage: Building Material", cut.Tooltip);
+        Assert.True(cut.Pickable);
+        Assert.Equal("", whole.Tooltip);
+        Assert.False(whole.Pickable);
+    }
 }
