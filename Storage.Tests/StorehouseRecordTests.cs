@@ -69,6 +69,23 @@ public sealed class StorehouseRecordTests
     }
 
     [Fact]
+    public void Every_start_research_unlocks_the_storehouse()
+    {
+        // A start with research of its own (as a mod's Freedom Seekers) never gets _Default Start, so its research must unlock the storehouse too.
+        var db = Database();
+        var defaultStart = new FcsRecord { StringId = StorehouseRecords.DefaultStart, Flags = 0x10, Name = "_Default Start", RecordType = FcsRecordType.Research };
+        var seekers = new FcsRecord { StringId = "20-test.mod", Flags = 0x10, Name = "Seekers start", RecordType = FcsRecordType.Research };
+        var start = new FcsRecord { StringId = "30-test.mod", Flags = 0x10, Name = "The Freedom Seekers", RecordType = FcsRecordType.NewGameStartoff };
+        start.References["research"] = [new FcsReference("20-test.mod", 0, 0, 0), new FcsReference("missing-test.mod", 0, 0, 0)];
+        var plain = new FcsRecord { StringId = "31-test.mod", Flags = 0x10, Name = "Wanderer", RecordType = FcsRecordType.NewGameStartoff };
+        var file = new FcsFile();
+        file.Records.AddRange([defaultStart, seekers, start, plain]);
+        db.Apply(file, "starts.mod");
+
+        Assert.Equal(["20-test.mod", StorehouseRecords.DefaultStart], StorehouseRecords.StartResearch(db));
+    }
+
+    [Fact]
     public void No_storehouse_without_a_look_or_general_storage()
     {
         Assert.Null(StorehouseRecords.Build(new GameDatabase()));

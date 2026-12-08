@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.37",
+    "lines": [
+      "The storehouse is in the build menu whatever start you pick, also starts from other mods that bring research of their own."
+    ]
+  },
+  {
     "version": "0.1.36",
     "lines": [
       "The storehouse always has its own place in the build menu: with Forgotten Buildings and no Storage.mod it could hide inside the Storage Chest's group."

@@ -7,7 +7,7 @@ inventory, storage filters, a hauler job for up to three people and a hauling ne
 
 - Record `1-Storage.mod`, made in the data phase from the imported look `900000-Storage.mod` plus General storage functionality
   (`2950-gamedata.base`): a 16 × 12 grid of any item type, stacks ×10, 40 building materials, build category `STORAGE` with no `building group` (so it never folds into a group of the look it was copied from), `max operators` 0 (the
-  panel's Workers line reads "-"; General storage's own is 5). It is unlocked from the start (`_Default Start`'s `enable buildings`).
+  panel's Workers line reads "-"; General storage's own is 5). It is unlocked from the start: every start research adds it to its `enable buildings` (`_Default Start` and each research a start lists, since a start with research of its own never gets `_Default Start`; `StorehouseRecords.StartResearch`).
 - It can only be built outside: a ghost standing in or on another building is refused ("A storehouse must be built outside.").
 - Its reach is its outpost: the circle of the player town it belongs to (125 m when new, growing to fit its buildings) plus 30 m, so
   buildings on the edge count; a storehouse in no outpost reaches 150 m round itself (`NetworkScan.Reach`). Storages, machines and loose
