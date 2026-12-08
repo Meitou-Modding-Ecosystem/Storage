@@ -120,6 +120,36 @@ public sealed class HaulingNetwork(string storehouse)
     public int Cursor { get; set; } = -1;
 
     /// <summary>
+    /// The target each card last delivered to, by card key (<see cref="TurnKey"/>): a card's next trip starts at the target after it.
+    /// </summary>
+    readonly SortedDictionary<string, string> _turns = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The target each card last delivered to, by card key.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Turns => _turns;
+
+    /// <summary>
+    /// The key of a node's card in <see cref="Turns"/>.
+    /// </summary>
+    public static string TurnKey(string from, int card) => from + "\n" + card;
+
+    /// <summary>
+    /// The target the card last delivered to; null before its first delivery.
+    /// </summary>
+    public string? LastTarget(string from, int card) => _turns.GetValueOrDefault(TurnKey(from, card));
+
+    /// <summary>
+    /// A hauler picked up units for <paramref name="target"/> down the card: its next trip starts at the target after it.
+    /// </summary>
+    public void Delivered(string from, int card, string target) => _turns[TurnKey(from, card)] = target;
+
+    /// <summary>
+    /// Sets a read turn as it is.
+    /// </summary>
+    internal void LoadTurn(string key, string target) => _turns[key] = target;
+
+    /// <summary>
     /// Where each trip's search starts: after the last card served (the haulers go through the whole grid in turn) or at the top left every time.
     /// </summary>
     public FlowOrder Order { get; set; }
@@ -335,6 +365,7 @@ public sealed class HaulingNetwork(string storehouse)
         var copy = new HaulingNetwork(Storehouse) { Cursor = Cursor, Order = Order };
         foreach (var (site, node) in _nodes) copy.Load(site, node.Copy());
         foreach (var link in _links) copy.Load(link);
+        foreach (var (key, target) in _turns) copy.LoadTurn(key, target);
         return copy;
     }
 
@@ -346,6 +377,12 @@ public sealed class HaulingNetwork(string storehouse)
         hasher.Add(Rng.StableHash(Storehouse));
         hasher.Add(Cursor);
         hasher.Add((int)Order);
+        foreach (var (key, target) in _turns)
+        {
+            hasher.Add(Rng.StableHash(key));
+            hasher.Add(Rng.StableHash(target));
+        }
+
         foreach (var (site, node) in _nodes)
         {
             hasher.Add(Rng.StableHash(site));

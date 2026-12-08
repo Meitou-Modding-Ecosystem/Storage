@@ -100,7 +100,9 @@ public static class HaulPlanner
     }
 
     /// <summary>
-    /// A trip of one stock down one card's links, filling the first target with room, then the next; null when none of them takes any now.
+    /// A trip of one stock down one card's links, filling the first target with room, then the next; null when none of them takes any now. The
+    /// targets take turns: the trip starts at the one after the target the card last delivered to (<see cref="HaulingNetwork.LastTarget"/>), so a
+    /// source with too little for every target still feeds each in turn.
     /// </summary>
     static Trip? CardTrip(PlanInput input, NodeView source, int card, int position, Stock stock, int budget)
     {
@@ -121,21 +123,31 @@ public static class HaulPlanner
         }
 
         var place = new PickPlace(PickKind.Node, source.Site, 0, source.Position);
-        return drops.Count == 0 ? null : new Trip(place, stock.Record, stock.Type, units - left, drops, position);
+        return drops.Count == 0 ? null : new Trip(place, stock.Record, stock.Type, units - left, drops, position, card);
     }
 
     /// <summary>
-    /// A card's link targets in link order that can ever take the stock (the storehouse only while its filters allow it).
+    /// A card's link targets that can ever take the stock (the storehouse only while its filters allow it), in link order from the one after the
+    /// target the card last delivered to, round to the first.
     /// </summary>
     static IEnumerable<NodeView> Targets(PlanInput input, NodeView source, int card, Stock stock)
     {
-        foreach (var link in input.Network.OutOf(source.Site, card))
+        foreach (var link in InTurn(input.Network.OutOf(source.Site, card).ToList(), input.Network.LastTarget(source.Site, card)))
         {
             if (!input.Nodes.TryGetValue(link.To, out var target) || !target.Takes.Contains(stock.Record, stock.Type)) continue;
             if (target.Site == input.Network.Storehouse && !input.Filter.Allows(stock.Record, input.Catalog)) continue;
 
             yield return target;
         }
+    }
+
+    /// <summary>
+    /// <paramref name="links"/> from the one after the link to <paramref name="last"/>, round to the first; as they are when none leads there.
+    /// </summary>
+    public static IEnumerable<NetworkLink> InTurn(List<NetworkLink> links, string? last)
+    {
+        int start = last is null ? 0 : links.FindIndex(l => l.To == last) + 1;
+        for (int k = 0; k < links.Count; k++) yield return links[(start + k) % links.Count];
     }
 
     /// <summary>
