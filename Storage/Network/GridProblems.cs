@@ -26,6 +26,11 @@ public enum GridProblem : byte
     PutForbidden,
 
     /// <summary>
+    /// It sends down links, but its Take priority is Forbidden, so haulers take nothing out of it.
+    /// </summary>
+    TakeForbidden,
+
+    /// <summary>
     /// It sends down links, but holds nothing any of its targets takes: those links have nothing to carry.
     /// </summary>
     NothingToSend,
@@ -47,6 +52,7 @@ public static class GridProblems
         var into = network.ActiveLinks.Where(l => l.To == site).ToList();
         var outOf = network.ActiveLinks.Where(l => l.From == site).ToList();
         if (node.PutForbidden && (into.Count > 0 || network.PicksUp(site))) return GridProblem.PutForbidden;
+        if (node.TakeForbidden && outOf.Count > 0) return GridProblem.TakeForbidden;
         if (into.Count > 0 && IsFull(node, into, nodes)) return GridProblem.Full;
         if (outOf.Count > 0 && !HasWork(node, outOf, nodes)) return GridProblem.NothingToSend;
         if (into.Count == 0 && outOf.Count == 0 && !network.PicksUp(site)) return GridProblem.Unlinked;
@@ -93,6 +99,7 @@ public static class GridProblems
     {
         GridProblem.Full => "Full: no room for what its links bring.",
         GridProblem.PutForbidden => "Put priority Forbidden: haulers put nothing here.",
+        GridProblem.TakeForbidden => "Take priority Forbidden: haulers take nothing from here.",
         GridProblem.NothingToSend => "Nothing to send: it holds nothing its links' targets take.",
         GridProblem.Unlinked => "Unlinked: no wire in or out, and Pick up is off.",
         _ => "",

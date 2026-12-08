@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.29",
+    "lines": [
+      "Haulers take nothing down a wire out of a storage whose Take priority is Forbidden. With Problems on, such a card shows red."
+    ]
+  },
+  {
     "version": "0.1.28",
     "lines": [
       "Production hold on every machine that makes something: make until a stock of X, then resume at Y. It pauses machines on a Meitou with the production hold hook."
