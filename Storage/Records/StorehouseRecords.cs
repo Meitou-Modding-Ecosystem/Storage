@@ -59,10 +59,25 @@ public static class StorehouseRecords
         if (Build(context.Data) is not { } storehouse) return;
 
         context.Apply(storehouse);
-        if (context.Data.Find(DefaultStart) is not { Type: FcsRecordType.Research }) return;
-
-        context.Edit(DefaultStart).References["enable buildings"] = [new FcsReference(Ids.Storehouse, 0, 0, 0)];
+        foreach (string research in StartResearch(context.Data))
+            context.Edit(research).References["enable buildings"] = [new FcsReference(Ids.Storehouse, 0, 0, 0)];
     }
+
+    /// <summary>
+    /// Every RESEARCH a new game can start with: <c>_Default Start</c> (a start that lists no research of its own gets it), and each research a
+    /// start lists (a start that lists some, such as Freedom Seekers, gets only those), in string id order. The storehouse is unlocked by all of
+    /// them, so it is in the build menu whatever start the player picked, in new games and in saves alike.
+    /// </summary>
+    public static List<string> StartResearch(GameDatabase game) =>
+    [
+        .. game.OfType(FcsRecordType.NewGameStartoff)
+            .SelectMany(start => start.GetReferences("research"))
+            .Select(link => link.TargetStringId)
+            .Append(DefaultStart)
+            .Distinct(StringComparer.Ordinal)
+            .Where(id => game.Find(id) is { Type: FcsRecordType.Research })
+            .Order(StringComparer.Ordinal),
+    ];
 
     /// <summary>
     /// The storehouse record copied from <paramref name="look"/>.
