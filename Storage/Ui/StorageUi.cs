@@ -40,6 +40,11 @@ public sealed class StorageUi : IUiExtension
     readonly RenameWindow _rename = new();
 
     /// <summary>
+    /// The Production hold button, bar and window, on every machine of the player's that makes an item.
+    /// </summary>
+    readonly HoldWindow _holds;
+
+    /// <summary>
     /// Frames drawn so far, counted by the frame callback.
     /// </summary>
     long _frame;
@@ -58,9 +63,10 @@ public sealed class StorageUi : IUiExtension
     /// <summary>
     /// The interface over <paramref name="system"/>; registers a frame callback on <paramref name="context"/> for the selection.
     /// </summary>
-    public StorageUi(Func<StorageSystem?> system, ModContext context, Action<string> keepSeen)
+    public StorageUi(Func<StorageSystem?> system, ModContext context, Action<string> keepSeen, HoldWindow holds)
     {
         _system = system;
+        _holds = holds;
         _window = new ManageWindow(system, context, () => _selected);
         var version = context.Manifest.Version ?? new Meitou.Content.CodeModVersion(0, 0, 0);
         _whatsNew = new WhatsNewWindow(system, version, keepSeen);
@@ -98,6 +104,7 @@ public sealed class StorageUi : IUiExtension
         _window.Register(registration);
         _whatsNew.Register(registration);
         _rename.Register(registration);
+        _holds.Register(registration);
         StorageWindows.AddReach(registration, Ids.Storehouse, () => StorageSettings.Current.AccessMetres * 10f);
     }
 
@@ -112,7 +119,7 @@ public sealed class StorageUi : IUiExtension
 
         _panel = (site, _frame);
         string caption = _window.Shows(site) ? "Close storehouse settings" : "Manage storehouse";
-        return [new UiBuildingAction(caption, "Storage filters and priorities, the hauling network and everything in range.", () => _window.Toggle(site))];
+        return [new UiBuildingAction(caption, "Storage filters and priorities, the hauling network and everything in range.", () => _window.Toggle(site)).At(PanelOrder.Own)];
     }
 
     /// <summary>
@@ -120,6 +127,12 @@ public sealed class StorageUi : IUiExtension
     /// </summary>
     bool Key(UiKeyInput input)
     {
+        if (input.Cancel && _holds.IsOpen)
+        {
+            _holds.Close();
+            return true;
+        }
+
         if (input.Cancel && _rename.IsOpen)
         {
             _rename.Close();

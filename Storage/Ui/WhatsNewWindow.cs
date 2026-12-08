@@ -134,18 +134,25 @@ public sealed class WhatsNewWindow(Func<StorageSystem?> system, CodeModVersion c
         if (system() is not { ReadyFrom: { } fromSave } sys || ReferenceEquals(sys, _decidedFor)) return;
 
         _decidedFor = sys;
-        string seen = StorageSettings.Current.SeenVersion;
-        if (Changes.Shows(seen, current, fromSave && sys.PlayedBefore))
+        var (shown, keep) = Plan(StorageSettings.Current.SeenVersion, current, fromSave, sys.PlayedBefore);
+        _shown = shown;
+        if (keep is not null) keepSeen(keep);
+    }
+
+    /// <summary>
+    /// What a ready world does with the window: the releases to show (empty: no window), and the version to keep as seen at once (null: none
+    /// now; the window keeps it when it closes). <paramref name="seen"/> is the version kept (empty for none), <paramref name="fromSave"/> whether
+    /// the world came from a save, <paramref name="playedBefore"/> whether that save had the mod's data.
+    /// </summary>
+    public static (List<Change> Shown, string? Keep) Plan(string seen, CodeModVersion current, bool fromSave, bool playedBefore)
+    {
+        if (Changes.Shows(seen, current, fromSave && playedBefore))
         {
             var shown = Changes.Since(CodeModVersion.TryParse(seen, out var last) ? last : null, current);
-            if (shown.Count > 0)
-            {
-                _shown = shown;
-                return;
-            }
+            if (shown.Count > 0) return (shown, null);
         }
 
-        if (seen != current.ToString()) keepSeen(current.ToString());
+        return ([], seen == current.ToString() ? null : current.ToString());
     }
 
     /// <summary>

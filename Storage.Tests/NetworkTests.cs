@@ -205,6 +205,7 @@ public sealed class NetworkTests
         state.Network.Link("b", "a", 2);
         state.Network.SetPickUp("b", true);
         state.Network.SetPickUp(House, false);
+        state.Network.Delivered("b", 2, "a");
 
         using var stream = new MemoryStream();
         StorageSave.Write(stream, [(House, state)]);
@@ -222,6 +223,8 @@ public sealed class NetworkTests
         Assert.True(read.Network.Node("b").PickUp);
         Assert.False(read.Network.Node(House).PickUp);
         Assert.False(read.Network.Node("a").PickUp);
+        Assert.Equal("a", read.Network.LastTarget("b", 2));
+        Assert.Null(read.Network.LastTarget("b", 0));
     }
 
     [Fact]
