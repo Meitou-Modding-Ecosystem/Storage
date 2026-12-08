@@ -69,8 +69,7 @@ public static class HaulPlanner
         for (int k = 0; k < order.Count; k++)
         {
             var (from, card, position) = order[(start + k) % order.Count];
-            // A source whose Take priority is Forbidden gives nothing; its card still has its turn.
-            if (!input.Nodes.TryGetValue(from, out var source) || source.TakeForbidden) continue;
+            if (!input.Nodes.TryGetValue(from, out var source)) continue;
 
             if (BestOfCard(input, source, card, position, budget) is { } trip) return trip;
             if (card == 0 && input.Network.PicksUp(from) && LooseTrip(input, source, position, at, budget) is { } loose) return loose;

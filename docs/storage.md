@@ -56,7 +56,7 @@ it, or when its Pick up box is ticked.
 - Links ignore the game's hauling rules: they pull from any storage, and a machine or deposit (a well, a mine, a farm) also takes its own
   product back into its output slot, up to its capacity. A line of wells can pass water from well to well to a water tower.
 - A link into the storehouse follows its filters.
-- A node whose **Put priority** is Forbidden (the building panel's, or the storehouse's own in the Storage filters tab) gets nothing from the haulers: no link, gathering or leftover puts anything into it (`NodeView.PutForbidden`), as the game's own searches pass it over. With Problems on, a forbidden card that links or Pick up would fill is red. Likewise a storage whose **Take priority** is Forbidden gives nothing down its links (its card still has its turn in the grid order), and with Problems on a card that sends down links is red.
+- A node whose **Put priority** is Forbidden (the building panel's, or the storehouse's own in the Storage filters tab) gets nothing from the haulers: no link, gathering or leftover puts anything into it (`NodeView.PutForbidden`), as the game's own searches pass it over. With Problems on, a forbidden card that links or Pick up would fill is red.
 - **Pick up** on a node (a box under its card's port and in its details; a ticked card has a red line along its bottom) has the haulers
   bring it loose items it takes that lie within **Loose item reach** of it (setting, 100 m by default). Only the storehouse's is ticked at first; ticking one outside the network puts it in.
 
