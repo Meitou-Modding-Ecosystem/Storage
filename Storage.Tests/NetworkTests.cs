@@ -94,22 +94,27 @@ public sealed class NetworkTests
     public void The_grid_finds_full_targets_idle_senders_and_unlinked_cards()
     {
         var network = new HaulingNetwork(House);
-        foreach (string s in new[] { "crate", "full", "empty", "lone", "picker" }) network.SetActive(s, true);
+        foreach (string s in new[] { "crate", "full", "wrong", "plates", "mine", "lone", "picker" }) network.SetActive(s, true);
         network.Link("crate", "full");
-        network.Link("empty", "crate");
+        network.Link("wrong", "plates");
+        network.Link("mine", "crate");
         network.SetPickUp("picker", true);
         var nodes = new[]
         {
             Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10, ("plate", 5)),
             Node("full", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0),
-            Node("empty", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10),
+            Node("wrong", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10, ("wheat", 3)),
+            Node("plates", NodeKind.Storage, ItemSet.Of(["plate"]), ItemSet.Of(["plate"]), 10),
+            Node("mine", NodeKind.Machine, ItemSet.Of(["plate"]), ItemSet.Nothing, 0),
             Node("lone", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10),
             Node("picker", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10),
             Storehouse(),
         }.ToDictionary(n => n.Site);
 
         Assert.Equal(GridProblem.Full, GridProblems.Of(network, nodes, "full"));
-        Assert.Equal(GridProblem.NothingToSend, GridProblems.Of(network, nodes, "empty"));
+        // Holding wheat its target never takes is a problem; a mine whose output is empty right now is not.
+        Assert.Equal(GridProblem.NothingToSend, GridProblems.Of(network, nodes, "wrong"));
+        Assert.Equal(GridProblem.None, GridProblems.Of(network, nodes, "mine"));
         Assert.Equal(GridProblem.Unlinked, GridProblems.Of(network, nodes, "lone"));
         Assert.Equal(GridProblem.None, GridProblems.Of(network, nodes, "crate"));
         Assert.Equal(GridProblem.None, GridProblems.Of(network, nodes, "picker"));

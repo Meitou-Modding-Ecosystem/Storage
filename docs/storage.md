@@ -6,7 +6,7 @@ inventory, storage filters, a hauler job for up to three people and a hauling ne
 ## Storehouse
 
 - Record `1-Storage.mod`, made in the data phase from the imported look `900000-Storage.mod` plus General storage functionality
-  (`2950-gamedata.base`): a 16 × 12 grid of any item type, stacks ×10, 40 building materials, build category `STORAGE`, `max operators` 0 (the
+  (`2950-gamedata.base`): a 16 × 12 grid of any item type, stacks ×10, 40 building materials, build category `STORAGE` with no `building group` (so it never folds into a group of the look it was copied from), `max operators` 0 (the
   panel's Workers line reads "-"; General storage's own is 5). It is unlocked from the start (`_Default Start`'s `enable buildings`).
 - It can only be built outside: a ghost standing in or on another building is refused ("A storehouse must be built outside.").
 - Its reach is its outpost: the circle of the player town it belongs to (125 m when new, growing to fit its buildings) plus 30 m, so
@@ -72,11 +72,11 @@ The network as cards on a grid 10 columns wide and at least 12 rows tall, growin
 order at the start. Drag a card to move it (onto another card: they swap), drag from a card's ▸ port onto another card to link them, and drag
 a node from the tray onto a cell to add it. Each wire starts at the card it leaves, labelled with that card's step in the grid order (2), with
 its place among the card's links after a dot when the card sends down several (2.1, 2.2), and ends at the target's closest card. Clicking a
-card shows what it holds, its step ("Step 17 of 23"), the links it sends each with its wire's number ("17.1 → Soap Shelf"), Pick up, Add a copy and Take out of the network; with no card picked the box lists
-the haulers and what each is doing. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
+card shows its node's name (wrapped onto a second line when long), what it holds, its step ("Step 17 of 23"), the links it sends each with its wire's number ("17.1 → Soap Shelf"), Pick up, Add a copy and Take out of the network; with no card picked the box lists
+the haulers and what each is doing. A label cut to fit anywhere in the window shows its whole text as a tooltip. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
 Assign selected.
 
-**Highlights:** two toggles at the foot of the details box (under Take out of the network) colour the cards. **Unlinked** shades every card with no wire in or out grey-violet. **Problems** shades a card red when links bring it things but it has no room for any of what their sources hold now (full), amber when it sends down links but holds nothing their targets take (nothing to send), and grey-violet when it has no wire and Pick up is off (`GridProblems`). A picked card with a problem says which under the toggles.
+**Highlights:** two toggles at the foot of the details box (under Take out of the network) colour the cards. **Unlinked** shades every card with no wire in or out grey-violet. **Problems** shades a card red when links bring it things but it has no room for any of what their sources hold now (full), amber when it sends down links and holds things, but none its targets take (nothing to send; holding nothing at the moment, as a machine between batches, is no problem), and grey-violet when it has no wire and Pick up is off (`GridProblems`). A picked card with a problem says which under the toggles.
 
 **Add a copy** puts another card of the picked node (its second line reads Copy 1, Copy 2...) in the free cell nearest its own, up to 8
 copies; **Remove copy** takes the picked copy off with the links it sends (later copies' links move down with their cards). A copy is the same
