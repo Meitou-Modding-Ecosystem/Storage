@@ -308,6 +308,27 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void A_source_whose_take_priority_is_forbidden_gives_nothing_down_its_links()
+    {
+        var network = new HaulingNetwork(House);
+        Link(network, "crate", "shelf");
+        var shelf = Node("shelf", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        var open = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 5));
+        var closed = new NodeView
+        {
+            Site = "crate", Name = "crate", Record = "building", Kind = NodeKind.Storage, Gives = ItemSet.Everything, Takes = ItemSet.Everything,
+            Holds = open.Holds, Room = (_, _) => 0, TakeForbidden = true,
+        };
+
+        Assert.Equal("crate", HaulPlanner.Plan(Input(network, null, null, Storehouse(), open, shelf), Vector3.Zero, 20)!.From.Site);
+        Assert.Null(HaulPlanner.Plan(Input(network, null, null, Storehouse(), closed, shelf), Vector3.Zero, 20));
+
+        var nodes = new[] { closed, shelf, Storehouse() }.ToDictionary(n => n.Site);
+        Assert.Equal(GridProblem.TakeForbidden, GridProblems.Of(network, nodes, "crate"));
+        Assert.Equal("Take priority Forbidden: haulers take nothing from here.", GridProblems.Describe(GridProblem.TakeForbidden));
+    }
+
+    [Fact]
     public void Gathering_leaves_forbidden_items()
     {
         var network = new HaulingNetwork(House);

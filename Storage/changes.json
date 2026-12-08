@@ -1,8 +1,14 @@
 [
   {
-    "version": "0.1.29",
+    "version": "0.1.30",
     "lines": [
       "A source linked to several storages feeds them in turn: after a delivery to A the next goes to B, so one iron ore at a time no longer always lands in A."
+    ]
+  },
+  {
+    "version": "0.1.29",
+    "lines": [
+      "Haulers take nothing down a wire out of a storage whose Take priority is Forbidden. With Problems on, such a card shows red."
     ]
   },
   {

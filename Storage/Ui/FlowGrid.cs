@@ -369,7 +369,7 @@ public sealed class FlowGrid(ManageWindow window)
         {
             switch (GridProblems.Of(view.Network, _nodes, site))
             {
-                case GridProblem.Full or GridProblem.PutForbidden: return kit.Keys.CardBad;
+                case GridProblem.Full or GridProblem.PutForbidden or GridProblem.TakeForbidden: return kit.Keys.CardBad;
                 case GridProblem.NothingToSend: return kit.Keys.CardWarn;
                 case GridProblem.Unlinked: return kit.Keys.CardLoose;
             }
