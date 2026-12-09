@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.39",
+    "lines": [
+      "A Meitou that has its own Rename button again gets no second Rename button from this mod."
+    ]
+  },
+  {
     "version": "0.1.38",
     "lines": [
       "New research \"Storehouse\" (tech level 1, an hour, free): a way to the storehouse for any start that does not unlock it already."
