@@ -115,7 +115,7 @@ text (any part, ignoring case) or, with Regex ticked, a regular expression, over
 Every building the player built and owns gets a `Rename` button on its panel (`RenameWindow`). It opens a RENAME box (at most 40 characters)
 holding the building's name; RENAME or Enter sends the engine's `RenameSite`, Cancel, Esc or a click outside changes nothing. The name, trimmed,
 replaces the building's own on its panel, inventory titles and the job list (`Hauling to: <name>`); an empty one gives the building's own back.
-The engine keeps it in the save (`meitou custom name`) and shows it without the mod; Meitou 0.27.0 dropped its own button for it.
+The engine keeps it in the save (`meitou custom name`) and shows it without the mod; Meitou 0.27.0 dropped its own button for it; a game whose engine has its Rename button back (`Meitou.Game.Building.RenameBuildingDialog`) shows that one and the mod adds none.
 
 ## Production holds
 
