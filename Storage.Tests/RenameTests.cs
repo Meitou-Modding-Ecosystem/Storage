@@ -74,4 +74,12 @@ public sealed class RenameTests
     static UiSelectedBuilding Selected(string site, bool owned = true) => new(site, "storage chest", site, "Storage Chest", owned);
 
     static BuildingSnapshot Site(string id) => new(id, "storage chest", default, default, 0, null, 0, 1, 1, [], true, false);
+
+    [Fact]
+    public void The_button_steps_aside_only_for_a_game_with_its_own_rename_dialog()
+    {
+        // The test assembly has no such type; the pinned engine lacks it until an upstream release brings it.
+        Assert.False(RenameWindow.HasEngineButton(typeof(RenameTests).Assembly));
+        Assert.Equal(typeof(Meitou.Game.Ui.UiRegistration).Assembly.GetType(RenameWindow.EngineDialog) is not null, RenameWindow.EngineHasButton);
+    }
 }
