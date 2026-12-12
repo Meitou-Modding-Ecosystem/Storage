@@ -30,11 +30,6 @@ public sealed class StorageUi : IUiExtension
     readonly ManageWindow _window;
 
     /// <summary>
-    /// The What's new window.
-    /// </summary>
-    readonly WhatsNewWindow _whatsNew;
-
-    /// <summary>
     /// The Rename button and its name box, on every building the player built.
     /// </summary>
     readonly RenameWindow _rename = new();
@@ -63,13 +58,11 @@ public sealed class StorageUi : IUiExtension
     /// <summary>
     /// The interface over <paramref name="system"/>; registers a frame callback on <paramref name="context"/> for the selection.
     /// </summary>
-    public StorageUi(Func<StorageSystem?> system, ModContext context, Action<string> keepSeen, HoldWindow holds)
+    public StorageUi(Func<StorageSystem?> system, ModContext context, HoldWindow holds)
     {
         _system = system;
         _holds = holds;
         _window = new ManageWindow(system, context, () => _selected);
-        var version = context.Manifest.Version ?? new Meitou.Content.CodeModVersion(0, 0, 0);
-        _whatsNew = new WhatsNewWindow(system, version, keepSeen);
         context.AddFrame(OnFrame);
         context.AddKeyAction(KeyName, "Manage storehouse", Pressed, Binding.Of(DefaultKey));
     }
@@ -102,7 +95,6 @@ public sealed class StorageUi : IUiExtension
         registration.AddBuildingRows(Rows);
         registration.AddKeyInput(Key);
         _window.Register(registration);
-        _whatsNew.Register(registration);
         _rename.Register(registration);
         _holds.Register(registration);
         StorageWindows.AddReach(registration, Ids.Storehouse, () => StorageSettings.Current.AccessMetres * 10f);
@@ -136,12 +128,6 @@ public sealed class StorageUi : IUiExtension
         if (input.Cancel && _rename.IsOpen)
         {
             _rename.Close();
-            return true;
-        }
-
-        if (input.Cancel && _whatsNew.IsOpen)
-        {
-            _whatsNew.Close();
             return true;
         }
 

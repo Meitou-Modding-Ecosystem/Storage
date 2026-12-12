@@ -114,47 +114,4 @@ public sealed class StorehouseRecordTests
     {
         Assert.Null(StorehouseRecords.Build(new GameDatabase()));
     }
-
-    static readonly CodeModVersion Current = CodeModVersion.TryParse("0.1.23", out var v) ? v : default;
-
-    [Fact]
-    public void A_player_updating_sees_the_window_and_it_keeps_the_version_when_closed()
-    {
-        var (shown, keep) = WhatsNewWindow.Plan("0.1.21", Current, fromSave: true, playedBefore: true);
-
-        Assert.Equal(["0.1.23", "0.1.22"], shown.Select(c => c.Version));
-        Assert.Null(keep);
-    }
-
-    [Fact]
-    public void A_new_player_gets_no_window_and_starts_from_this_version()
-    {
-        var (fresh, keepFresh) = WhatsNewWindow.Plan("", Current, fromSave: false, playedBefore: false);
-        Assert.Empty(fresh);
-        Assert.Equal("0.1.23", keepFresh);
-
-        // A save without the mod's data is a new player too.
-        var (unplayed, keepUnplayed) = WhatsNewWindow.Plan("", Current, fromSave: true, playedBefore: false);
-        Assert.Empty(unplayed);
-        Assert.Equal("0.1.23", keepUnplayed);
-    }
-
-    [Fact]
-    public void A_save_from_before_the_window_shows_the_newest_releases()
-    {
-        var (shown, keep) = WhatsNewWindow.Plan("", Current, fromSave: true, playedBefore: true);
-
-        Assert.Equal(Changes.UnknownShows, shown.Count);
-        Assert.Equal("0.1.23", shown[0].Version);
-        Assert.Null(keep);
-    }
-
-    [Fact]
-    public void Nothing_happens_once_this_version_was_seen()
-    {
-        var (shown, keep) = WhatsNewWindow.Plan("0.1.23", Current, fromSave: true, playedBefore: true);
-
-        Assert.Empty(shown);
-        Assert.Null(keep);
-    }
 }

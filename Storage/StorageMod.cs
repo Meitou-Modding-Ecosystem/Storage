@@ -1,3 +1,4 @@
+using GutenStructure.WhatsNew;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -58,11 +59,17 @@ public sealed class StorageMod : IMod, IModDataPhase
         else
             context.Log("This Meitou cannot pause machines: production holds are kept but do nothing until a newer version.");
 
-        var seen = settings.Settings.First(s => s.Key == nameof(StorageSettings.SeenVersion));
         var holdWindow = new HoldWindow(() => _holds, () => hooked);
-        context.AddUi(new StorageUi(() => _latest, context, version => seen.Set(version), holdWindow));
+        context.AddUi(new StorageUi(() => _latest, context, holdWindow));
+        WhatsNewWindow.Add(context, settings, () => _latest?.ReadyFrom is not null, () => PlayedBefore(_latest));
         context.AddDebugCommand("Storage: storehouses", _ => Told(context, Summary(_latest)));
     }
+
+    /// <summary>
+    /// Whether the world <paramref name="system"/> runs came from a save that had the mod's data: the What's new window then shows a player who
+    /// kept no seen version the newest releases; anyone else starts from this version.
+    /// </summary>
+    public static bool PlayedBefore(StorageSystem? system) => system is { ReadyFrom: true, PlayedBefore: true };
 
     /// <summary>
     /// The debug row's answer: each storehouse's nodes, links, items and haulers.
