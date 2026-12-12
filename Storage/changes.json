@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.40",
+    "lines": [
+      "The What's new window waits for other mods' windows instead of opening over them, and opens no window for a release that only moves the Meitou version."
+    ]
+  },
+  {
     "version": "0.1.39",
     "lines": [
       "A Meitou that has its own Rename button again gets no second Rename button from this mod."
