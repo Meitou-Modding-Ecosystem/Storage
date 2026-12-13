@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.41",
+    "lines": [
+      "Crafting benches, mods' ones included (an arrow station, say), join the hauling network: wire their ingredients in and their finished items out."
+    ]
+  },
+  {
     "version": "0.1.40",
     "lines": [
       "The What's new window waits for other mods' windows instead of opening over them, and opens no window for a release that only moves the Meitou version."

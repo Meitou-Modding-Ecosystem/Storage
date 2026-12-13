@@ -62,8 +62,9 @@ it, or when its Pick up box is ticked.
 
 ### Compatible storages
 
-A node sends what it holds (a storage limited to some items: only those; a machine: its output) and takes what its limits allow (the
-storehouse: anything; a storage: its listed items or its item type; a machine: its inputs and its own output). Two nodes are compatible when
+A node sends what it holds (a storage limited to some items: only those; a machine: its output; a crafting bench, a mod's included: its finished items) and takes what its limits allow (the
+storehouse: anything; a storage: its listed items or its item type; a machine: its inputs and its own output; a crafting bench: what its
+input sections draw for the front craft, less any leftovers of another item there). Two nodes are compatible when
 some item is in both: general storage → iron plate storage is offered, iron plate storage → greenfruit storage is not.
 
 ### Flow grid
