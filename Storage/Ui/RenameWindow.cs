@@ -24,6 +24,21 @@ public sealed class RenameWindow
     public const string Tooltip = "Give the building a name of your own, shown on its panel, its inventory and the jobs that use it.";
 
     /// <summary>
+    /// The engine's own Rename dialog type (MeitouClientSandbox fork 39a1490b8, upstream next); a game that has it shows its own Rename button.
+    /// </summary>
+    public const string EngineDialog = "Meitou.Game.Building.RenameBuildingDialog";
+
+    /// <summary>
+    /// Whether the running game has its own Rename button, looked up once by name so the mod runs on a Meitou without it.
+    /// </summary>
+    public static readonly bool EngineHasButton = HasEngineButton(typeof(UiRegistration).Assembly);
+
+    /// <summary>
+    /// Whether <paramref name="game"/> (the Meitou.Game assembly) has the engine's Rename dialog.
+    /// </summary>
+    public static bool HasEngineButton(System.Reflection.Assembly game) => game.GetType(EngineDialog) is not null;
+
+    /// <summary>
     /// The building being renamed and the panel context it was opened from (its command queue and tick); null while closed.
     /// </summary>
     (string Site, UiBuildingContext Panel)? _open;
@@ -83,11 +98,11 @@ public sealed class RenameWindow
     public void Close() => _open = null;
 
     /// <summary>
-    /// The Rename button: on a building the player built and owns, none otherwise.
+    /// The Rename button: on a building the player built and owns, none otherwise, and none in a game with its own Rename button.
     /// </summary>
     IEnumerable<UiBuildingAction> Lines(UiBuildingContext context)
     {
-        if (Renamable(context.Building, context.Snapshot) is not { } site) return [];
+        if (EngineHasButton || Renamable(context.Building, context.Snapshot) is not { } site) return [];
 
         return [new UiBuildingAction("Rename", Tooltip, () => Open(site, context)).At(PanelOrder.Every)];
     }

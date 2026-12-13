@@ -7,6 +7,8 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <RootNamespace>Storage.Tests</RootNamespace>
+    <!-- The What's new window's shared tests (GutenStructure docs/whats-new.md). -->
+    <MeitouWhatsNewTests>true</MeitouWhatsNewTests>
   </PropertyGroup>
 
   <ItemGroup>

@@ -115,7 +115,7 @@ text (any part, ignoring case) or, with Regex ticked, a regular expression, over
 Every building the player built and owns gets a `Rename` button on its panel (`RenameWindow`). It opens a RENAME box (at most 40 characters)
 holding the building's name; RENAME or Enter sends the engine's `RenameSite`, Cancel, Esc or a click outside changes nothing. The name, trimmed,
 replaces the building's own on its panel, inventory titles and the job list (`Hauling to: <name>`); an empty one gives the building's own back.
-The engine keeps it in the save (`meitou custom name`) and shows it without the mod; Meitou 0.27.0 dropped its own button for it.
+The engine keeps it in the save (`meitou custom name`) and shows it without the mod; Meitou 0.27.0 dropped its own button for it; a game whose engine has its Rename button back (`Meitou.Game.Building.RenameBuildingDialog`) shows that one and the mod adds none.
 
 ## Production holds
 
@@ -144,13 +144,12 @@ On a Meitou with `UiBuildingAction.Priority` (set by reflection, `PanelOrder`), 
 
 ## What's new
 
-Once a game is ready (loaded or new), a window lists what changed in each release since the version the player last saw (`Changes`,
-`WhatsNewWindow`). The X in its top right, a click outside it or Esc closes it, and the version is then kept as seen in the hidden setting
-`SeenVersion` (`meitou.user.json`). It shows only when the mod is newer than that version; with none kept (the window is new), only when
-the loaded save has the mod's data, listing the newest 5 releases. A player new to the mod gets no window: the version is kept at once.
-The list is `Storage/changes.json` (embedded; newest first, entries `{"version", "lines"}`). Each version bump that changes what players
-get adds an entry at the top (`ChangesTests` checks it matches `meitou.json`); engine-update adds a "Works with Meitou X.Y.Z" entry itself
-when it bumps the version.
+Once a game is ready (loaded or new), the shared What's new window (GutenStructure docs/whats-new.md, compiled in from
+`build/gutenstructure/msbuild/WhatsNew`) lists what changed in each release since the version the player last saw. The X in its top right, a
+click outside it or Esc closes it, and the version is then kept as seen in the hidden setting `SeenVersion` (`meitou.user.json`). With none
+kept, it shows only when the loaded save has the mod's data (`StorageMod.PlayedBefore`), listing the newest 5 releases; a player new to the
+mod gets no window and the version is kept at once. The list is `Storage/changes.json` (newest first, entries `{"version", "lines"}`). Each
+version bump that changes what players get adds an entry at the top; engine-update adds a "Works with Meitou X.Y.Z" entry itself.
 
 ## Engine support
 
