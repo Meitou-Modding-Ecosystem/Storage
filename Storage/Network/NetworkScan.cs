@@ -103,7 +103,8 @@ public static class NetworkScan
     #region Nodes
 
     /// <summary>
-    /// A site's node: a storage or other inventory, a machine with inputs or an output (crafting benches aside); null for any other building.
+    /// A site's node: a storage or other inventory, a machine with inputs or an output, or a crafting bench (a mod's included); null for any other
+    /// building.
     /// </summary>
     static NodeView? Node(BuildSite site, BuildSite storehouse, Machine machine, ScanData data, Probes probes)
     {
@@ -114,7 +115,8 @@ public static class NetworkScan
             return Storage(site, name, kind, machine, grid, probes);
         }
 
-        if (machine.Craft is not null || machine.Inputs.Length == 0 && machine.Output is null) return null;
+        if (machine.Craft is { } craft) return BenchNode(site, name, machine, craft, data.Catalog);
+        if (machine.Inputs.Length == 0 && machine.Output is null) return null;
 
         return MachineNode(site, name, machine, data.Catalog);
     }
@@ -181,6 +183,40 @@ public static class NetworkScan
     }
 
     /// <summary>
+    /// A crafting bench's node: it sends the finished items waiting in its output and takes what its input sections take for the front craft, up to
+    /// each section's room (leftovers of another item count against it).
+    /// </summary>
+    static NodeView BenchNode(BuildSite site, string name, Machine machine, CraftState craft, ItemCatalog catalog)
+    {
+        var holds = BenchHolds(craft, catalog);
+        return new NodeView
+        {
+            Site = site.Id, Name = name, Record = site.Record, Position = site.Position, Kind = NodeKind.Machine,
+            Gives = ItemSet.Of([.. holds.Select(h => h.Record)]),
+            Takes = ItemSet.Of(BenchTakes(machine)),
+            Holds = holds,
+            Room = (record, _) => InputRoom(machine, record),
+        };
+    }
+
+    /// <summary>
+    /// A bench's finished items by record.
+    /// </summary>
+    public static List<Stock> BenchHolds(CraftState craft, ItemCatalog catalog) =>
+    [
+        .. craft.Done
+            .Where(i => i.Quantity > 0)
+            .GroupBy(i => i.Record)
+            .Select(g => new Stock(g.Key, TypeOf(catalog, g.Key), g.Sum(i => i.Quantity))),
+    ];
+
+    /// <summary>
+    /// The records a bench's input sections take for its front craft (sections it does not use take none).
+    /// </summary>
+    public static IEnumerable<string> BenchTakes(Machine machine) =>
+        machine.Inputs.Where(i => !i.Idle && i.Rate > 0).Select(i => i.Item).Distinct(StringComparer.Ordinal);
+
+    /// <summary>
     /// The records a machine takes: its inputs' and its own output's.
     /// </summary>
     static IEnumerable<string> TakenBy(Machine machine)
@@ -193,7 +229,14 @@ public static class NetworkScan
     /// The units of a record a machine's inputs have room for.
     /// </summary>
     public static int InputRoom(Machine machine, string record) =>
-        machine.Inputs.Where(i => i.Takes(record)).Sum(i => Math.Max(0, i.Recipe.Capacity - i.Count));
+        machine.Inputs.Where(i => i.Takes(record)).Sum(i => SlotRoom(machine, i));
+
+    /// <summary>
+    /// The units an input has room for: up to its capacity, and on a crafting bench less the leftovers of another item in its section (a section the
+    /// front craft does not use has none).
+    /// </summary>
+    public static int SlotRoom(Machine machine, InputSlot slot) =>
+        machine.Craft is null ? Math.Max(0, slot.Recipe.Capacity - slot.Count) : slot.FillRoom;
 
     /// <summary>
     /// The units of a record a machine's output slot has room for: none unless it makes that record.
