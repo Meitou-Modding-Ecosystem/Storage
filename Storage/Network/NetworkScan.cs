@@ -183,7 +183,7 @@ public static class NetworkScan
     }
 
     /// <summary>
-    /// A crafting bench's node: it sends the finished items waiting in its output and takes what its input sections take for the front craft, up to
+    /// A crafting bench's node: it sends what it crafts (the finished items waiting in its output) and takes what its input sections take for the front craft, up to
     /// each section's room (leftovers of another item count against it).
     /// </summary>
     static NodeView BenchNode(BuildSite site, string name, Machine machine, CraftState craft, ItemCatalog catalog)
@@ -192,7 +192,7 @@ public static class NetworkScan
         return new NodeView
         {
             Site = site.Id, Name = name, Record = site.Record, Position = site.Position, Kind = NodeKind.Machine,
-            Gives = ItemSet.Of([.. holds.Select(h => h.Record)]),
+            Gives = ItemSet.Of(BenchGives(machine, holds)),
             Takes = ItemSet.Of(BenchTakes(machine)),
             Holds = holds,
             Room = (record, _) => InputRoom(machine, record),
@@ -209,6 +209,14 @@ public static class NetworkScan
             .GroupBy(i => i.Record)
             .Select(g => new Stock(g.Key, TypeOf(catalog, g.Key), g.Sum(i => i.Quantity))),
     ];
+
+    /// <summary>
+    /// The records a bench can send: every item it can craft and whatever finished items it holds, so it can be wired before it has made anything.
+    /// </summary>
+    public static IEnumerable<string> BenchGives(Machine machine, IEnumerable<Stock> holds) =>
+        (machine.Data.Craft?.Options.Select(o => o.Item) ?? [])
+            .Concat(holds.Select(h => h.Record))
+            .Distinct(StringComparer.Ordinal);
 
     /// <summary>
     /// The records a bench's input sections take for its front craft (sections it does not use take none).

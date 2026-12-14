@@ -87,4 +87,15 @@ public sealed class ScanTests
         Assert.Equal(30, Storage.Hauling.Carrying.Count(carrier, "arrow"));
         Assert.All(carrier.Items, i => Assert.Equal(80, i.Quality));
     }
+
+    [Fact]
+    public void An_empty_bench_offers_everything_it_can_craft()
+    {
+        // An arrow bench that has made nothing yet can still be wired to an ammo locker.
+        var craft = new CraftBench { Options = [new CraftOption(CraftKind.Item, "bolts", null, 0, 10)] };
+        var bench = new Machine { Site = "s", Data = Data(0) with { Craft = craft }, Craft = new CraftState() };
+
+        Assert.Equal(["bolts"], NetworkScan.BenchGives(bench, []));
+        Assert.Equal(["bolts", "arrow"], NetworkScan.BenchGives(bench, [new Stock("arrow", FcsRecordType.Item, 3)]));
+    }
 }
