@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.42",
+    "lines": [
+      "Works with Meitou 0.24.5 and newer again."
+    ]
+  },
+  {
     "version": "0.1.41",
     "lines": [
       "Crafting benches, mods' ones included (an arrow station, say), join the hauling network: wire their ingredients in and their finished items out."
