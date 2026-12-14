@@ -34,11 +34,13 @@ public static class Carrying
     };
 
     /// <summary>
-    /// Units from a storage's grid or a machine's output.
+    /// Units from a crafting bench's finished items, a storage's grid or a machine's output.
     /// </summary>
     static int FromMachine(World world, Inventory carrier, Machine machine, string record, int most)
     {
-        int moved = machine.Storage is { } grid ? FromGrid(grid, carrier, record, most) : FromOutput(world, carrier, machine, record, most);
+        int moved = machine.Craft is { } craft ? FromBench(craft, carrier, record, most)
+            : machine.Storage is { } grid ? FromGrid(grid, carrier, record, most)
+            : FromOutput(world, carrier, machine, record, most);
         if (moved > 0) world.Machines.Touch();
 
         return moved;
@@ -58,6 +60,42 @@ public static class Carrying
         }
 
         return moved;
+    }
+
+    /// <summary>
+    /// Units of a record out of a crafting bench's finished items, as they are (quality kept); a stack not taken whole stays with the rest.
+    /// </summary>
+    public static int FromBench(CraftState craft, Inventory carrier, string record, int most)
+    {
+        int moved = 0;
+        foreach (var item in craft.Done.Where(i => i.Record == record).ToList())
+        {
+            int got = FromBenchStack(craft, item, carrier, Math.Min(most - moved, item.Quantity));
+            moved += got;
+            if (moved >= most || got == 0) break;
+        }
+
+        return moved;
+    }
+
+    /// <summary>
+    /// Up to <paramref name="units"/> of one finished stack into the carrier: the stack itself when it goes whole, else a split.
+    /// </summary>
+    static int FromBenchStack(CraftState craft, ItemInstance item, Inventory carrier, int units)
+    {
+        if (units < item.Quantity)
+        {
+            int part = Added(carrier, item.WithQuantity(units));
+            item.Quantity -= part;
+            return part;
+        }
+
+        int whole = item.Quantity;
+        craft.Done.Remove(item);
+        int got = Added(carrier, item);
+        if (got < whole && item.Quantity > 0) craft.Done.Add(item);
+
+        return got;
     }
 
     /// <summary>
@@ -168,7 +206,7 @@ public static class Carrying
         int moved = 0;
         foreach (var slot in machine.Inputs.Where(i => i.Takes(record)))
         {
-            while (moved < most && slot.Count < slot.Recipe.Capacity && TakeOne(carrier, record))
+            while (moved < most && Storage.Network.NetworkScan.SlotRoom(machine, slot) > 0 && TakeOne(carrier, record))
             {
                 slot.Count++;
                 moved++;

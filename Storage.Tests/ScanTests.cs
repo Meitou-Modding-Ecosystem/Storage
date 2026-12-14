@@ -45,4 +45,46 @@ public sealed class ScanTests
         Assert.True(store.Contains("cloth", FcsRecordType.Item));
         Assert.False(store.Contains("katana", FcsRecordType.Weapon));
     }
+
+    /// <summary>
+    /// A bench (an arrow station, say) whose front craft draws wood and wheat; a third section the craft does not use.
+    /// </summary>
+    static Machine Bench(out CraftState craft)
+    {
+        craft = new CraftState();
+        var wood = new InputSlot(new RecipeInput("wood", 10, 1)) { Count = 4 };
+        var wheat = new InputSlot(new RecipeInput("wheat", 10, 1));
+        wheat.Strays.Add(new StrayStack("cloth") { Count = 3 });
+        var unused = new InputSlot(new RecipeInput("iron", 10, 0)) { Idle = true };
+        return new Machine { Site = "s", Data = Data(0), Craft = craft, Inputs = [wood, wheat, unused] };
+    }
+
+    [Fact]
+    public void A_crafting_bench_gives_its_finished_items_and_takes_what_its_front_craft_draws()
+    {
+        var bench = Bench(out var craft);
+        craft.Done.Add(new ItemInstance { Record = "arrow", Quantity = 30, StackLimit = 50 });
+        craft.Done.Add(new ItemInstance { Record = "arrow", Quantity = 5, StackLimit = 50 });
+
+        Assert.Equal([("arrow", 35)], NetworkScan.BenchHolds(craft, Fixtures.Catalog).Select(s => (s.Record, s.Count)));
+        Assert.Equal(["wood", "wheat"], NetworkScan.BenchTakes(bench));
+        Assert.Equal(6, NetworkScan.InputRoom(bench, "wood"));
+        Assert.Equal(7, NetworkScan.InputRoom(bench, "wheat"));   // leftover cloth takes 3 of the 10
+        Assert.Equal(0, NetworkScan.InputRoom(bench, "iron"));
+    }
+
+    [Fact]
+    public void A_hauler_takes_finished_items_off_a_bench_as_they_are()
+    {
+        Bench(out var craft);
+        craft.Done.Add(new ItemInstance { Record = "arrow", Quantity = 30, StackLimit = 50, Quality = 80 });
+        var carrier = new Inventory();
+
+        Assert.Equal(10, Storage.Hauling.Carrying.FromBench(craft, carrier, "arrow", 10));
+        Assert.Equal(20, Assert.Single(craft.Done).Quantity);
+        Assert.Equal(20, Storage.Hauling.Carrying.FromBench(craft, carrier, "arrow", 40));
+        Assert.Empty(craft.Done);
+        Assert.Equal(30, Storage.Hauling.Carrying.Count(carrier, "arrow"));
+        Assert.All(carrier.Items, i => Assert.Equal(80, i.Quality));
+    }
 }
