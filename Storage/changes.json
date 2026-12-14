@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.42",
+    "lines": [
+      "A crafting bench can be wired to a storage before it has made anything: it offers everything it can craft (an arrow bench to a crossbow locker)."
+    ]
+  },
+  {
     "version": "0.1.41",
     "lines": [
       "Crafting benches, mods' ones included (an arrow station, say), join the hauling network: wire their ingredients in and their finished items out."
