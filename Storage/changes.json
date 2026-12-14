@@ -2,7 +2,8 @@
   {
     "version": "0.1.42",
     "lines": [
-      "A crafting bench can be wired to a storage before it has made anything: it offers everything it can craft (an arrow bench to a crossbow locker)."
+      "A crafting bench can be wired to a storage before it has made anything: it offers everything it can craft (an arrow bench to a crossbow locker).",
+      "Works with Meitou 0.24.5 and newer again."
     ]
   },
   {
