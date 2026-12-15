@@ -1,0 +1,61 @@
+[h1]Storage[/h1]
+A salvaged-metal storehouse that keeps your outpost's goods moving. Build it, assign up to three haulers, and draw the routes your goods take on a simple drag-and-drop grid.
+
+[b]Requires Meitou (MeitouClient).[/b] This is a Meitou code mod and does not run on the original Kenshi executable.
+
+[h2][b]NEW!![/b] 'Craft Until, Resume At' Functionality to Pause Production When Quotas Are Reached!! 
+
+[h2]The Storehouse[/h2]
+[list]
+[*]A large general storage: a 16 x 12 grid that takes any item, with stacks 10x larger than in a character's inventory.
+[*]Available from the start in the Storage build category. Costs 40 building materials. Must be built outside.
+[*]Reaches every storage and machine you own within 1500 m.
+[/list]
+
+[h2]Storage filters[/h2]
+[list]
+[*]Allow or forbid items by category, sub-category or single item, using the same groups as the item menu.
+[*]Allowed items get a tier from Low to Critical. Haulers fill higher tiers first, and the game's own haulers respect the filters too.
+[*]Search box to find any item fast.
+[*]Set the storehouse's Put and Take priority here as well. Forbidden means nothing gets hauled in.
+[/list]
+
+[h2]Hauling network (the flow grid)[/h2]
+[list]
+[*]Every storage and machine in range appears as a card. Drag cards onto the grid, then drag from a card's ▸ port to another card to draw a wire.
+[*]A wire tells haulers to carry what the first card holds to the second, if the second takes it. Wires pull from any storage and can feed a machine its own product, so a line of wells can pass water along to a water tower.
+[*]Haulers work the grid like a page: top row first, left to right. Each card is one step, and every wire gets its turn.
+[*]Order toggle: work the whole grid in turn, or always start from the top left.
+[*]Add copies of a card (up to 8) to send one storage's goods to several places in turn, or let many farms each feed one granary.
+[*]Pick up loose items: tick a card and haulers bring it loose items from the ground that it takes.
+[*]Highlights for unlinked cards and problems: full storages in red, idle senders in amber, and a note on the card saying what's wrong.
+[*]Built-in Help panel.
+[/list]
+
+[h2]Haulers[/h2]
+[list]
+[*]Up to three per storehouse. Assign them with the panel's Assign button, the right-click menu, or Shift + right-click on the storehouse.
+[*]When the grid has nothing to carry, haulers bring finished goods home and gather loose items to cards with Pick up ticked.
+[*]Up to 20 units per trip. Items keep their quality and wear.
+[*]Haulers never stay loaded. Anything a target can't take goes to the storehouse, then the nearest storage that takes it, and is only dropped by the storehouse if nothing will.
+[/list]
+
+[h2]Network inventory[/h2]
+[list]
+[*]Every item stack in range, by category, showing which container holds it.
+[*]Search by name or container, with optional regular expressions.
+[*]Right-click a line to send your selected character to that container.
+[/list]
+
+[h2]Controls[/h2]
+Select the storehouse and press [b]N[/b] (rebindable) or click Manage storehouse to open its window. Esc closes it.
+
+[h2]Saves[/h2]
+Filters, grid layout, wires, copies and what each hauler is carrying are all kept in your save.
+
+[h2]Notes[/h2]
+[list]
+[*]Haulers gathering loose items can be turned off in the mod settings.
+[*]Haulers never put anything into a storage whose Put priority is Forbidden.
+[*]Source and issues: https://github.com/Meitou-Modding-Ecosystem/Storage
+[/list]
