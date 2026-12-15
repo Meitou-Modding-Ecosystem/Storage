@@ -4,6 +4,13 @@ You create the mod's Workshop item once, by hand, from a release ZIP. After that
 runs on your Windows PC and uploads each new GitHub release to that item on a schedule. All steps run in **Windows PowerShell** on your PC,
 signed in to the Steam account that will own the item.
 
+## This mod's page
+
+- Item: [3848810521](https://steamcommunity.com/sharedfiles/filedetails/?id=3848810521), watched by Workshop Watcher.
+- Description: [workshop/description.txt](workshop/description.txt), Steam BBCode, no double quotes or backslashes (`WorkshopPageTests`).
+  Workshop Watcher uploads it with each release and adds `Requires MeitouClient <floor> or newer.` at the top from `meitou.json`'s
+  `gameVersion`, so leave the version out. Edit the description here, not on Steam.
+
 The commands use these values. Set them once per PowerShell window:
 
 ```powershell
@@ -142,5 +149,5 @@ The dry run reports the current release as already uploaded. Remove `$Work` once
 ## Each release after that
 
 Release the mod as in step 1. The watcher's next scheduled run downloads the ZIP, checks its SHA-256 and uploads it to the item, with the
-release title and link as the change note. It never changes the item's title, description, preview or visibility: change those on the
-item's page. `powershell -ExecutionPolicy Bypass -File $Watcher status` shows the schedule, the next run and the last upload.
+release title and link as the change note. It never changes the item's title, preview or visibility: change those on the item's page. The
+description comes from [workshop/description.txt](workshop/description.txt) (This mod's page). `powershell -ExecutionPolicy Bypass -File $Watcher status` shows the schedule, the next run and the last upload.
