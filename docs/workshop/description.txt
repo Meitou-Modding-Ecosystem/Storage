@@ -3,7 +3,7 @@ A salvaged-metal storehouse that keeps your outpost's goods moving. Build it, as
 
 [b]Requires Meitou (MeitouClient).[/b] This is a Meitou code mod and does not run on the original Kenshi executable.
 
-[h2][b]NEW!![/b] 'Craft Until, Resume At' Functionality to Pause Production When Quotas Are Reached!! 
+[h2][b]NEW!![/b] 'Craft Until, Resume At' Functionality to Pause Production When Quotas Are Reached!![/h2]
 
 [h2]The Storehouse[/h2]
 [list]
