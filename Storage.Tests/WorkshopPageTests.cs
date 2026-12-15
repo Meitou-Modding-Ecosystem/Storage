@@ -31,6 +31,21 @@ public sealed class WorkshopPageTests
         Assert.DoesNotMatch(@"Requires Meitou(Client)? \d", Description());
     }
 
+    [Fact]
+    public void Every_heading_in_the_description_is_closed()
+    {
+        string text = Description();
+
+        Assert.Equal(CountOf(text, "[h1]"), CountOf(text, "[/h1]"));
+        Assert.Equal(CountOf(text, "[h2]"), CountOf(text, "[/h2]"));
+        Assert.Equal(CountOf(text, "[h3]"), CountOf(text, "[/h3]"));
+    }
+
+    /// <summary>
+    /// How often a tag appears in a text.
+    /// </summary>
+    static int CountOf(string text, string tag) => text.Split(tag).Length - 1;
+
     #endregion
 
     #region Files
