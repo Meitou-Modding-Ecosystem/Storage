@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.0",
+    "lines": [
+      "Storage now reads in all nine of Kenshi's languages: the storehouse window, filters, hauling network, production hold, Rename and the settings."
+    ]
+  },
+  {
     "version": "0.1.42",
     "lines": [
       "A crafting bench can be wired to a storage before it has made anything: it offers everything it can craft (an arrow bench to a crossbow locker).",

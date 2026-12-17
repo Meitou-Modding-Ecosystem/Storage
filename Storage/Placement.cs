@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Modding;
 using Storage.Records;
 
@@ -11,7 +12,7 @@ public static class Placement
     /// <summary>
     /// Build mode's text for a storehouse ghost inside or on a building.
     /// </summary>
-    public const string OutsideOnly = "A storehouse must be built outside.";
+    public static readonly string OutsideOnly = ModText.Mark("A storehouse must be built outside.");
 
     /// <summary>
     /// The rule.
@@ -21,5 +22,5 @@ public static class Placement
     /// <summary>
     /// <see cref="OutsideOnly"/> for a storehouse ghost standing in or on a building; null for any other ghost.
     /// </summary>
-    public static string? Refuse(PlacementAsk ask) => ask.Building.Id == Ids.Storehouse && ask.Parent is not null ? OutsideOnly : null;
+    public static string? Refuse(PlacementAsk ask) => ask.Building.Id == Ids.Storehouse && ask.Parent is not null ? ModText.Get(OutsideOnly) : null;
 }

@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -340,8 +341,8 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
         foreach (int slot in HaulerJobs.HoldersAt(world, storehouse))
         {
             var who = world.Characters.IdOf(slot);
-            string name = world.Characters.Cold(slot)?.Name ?? "Hauler";
-            string doing = busy.TryGetValue(who, out var e) ? Doing(e.Trip, e.Picked) : "Waiting for work";
+            string name = world.Characters.Cold(slot)?.Name ?? ModText.Get("Hauler");
+            string doing = busy.TryGetValue(who, out var e) ? Doing(e.Trip, e.Picked) : ModText.Get("Waiting for work");
             lines.Add(new HaulerLine(name, doing));
         }
 
@@ -354,7 +355,7 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     string Doing(Trip trip, bool picked)
     {
         string item = data.Catalog.Find(trip.Record)?.Name ?? trip.Record;
-        return picked ? $"Carrying {trip.Count} {item}" : $"Fetching {trip.Count} {item}";
+        return picked ? ModText.Format("Carrying {1} {2}", trip.Count, item) : ModText.Format("Fetching {1} {2}", trip.Count, item);
     }
 
     #endregion

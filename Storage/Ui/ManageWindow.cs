@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -219,7 +220,7 @@ public sealed class ManageWindow
     /// </summary>
     void Header(UiNode window, Kit kit, StorehouseView? view)
     {
-        window.Children.Add(kit.Label("Storehouse: " + (view?.Name ?? "…"), Margin, 10, 360, 28, _keys.Title));
+        window.Children.Add(kit.Label(ModText.Format("Storehouse: {1}", view?.Name ?? "…"), Margin, 10, 360, 28, _keys.Title));
         float left = 390;
         foreach (var tab in Enum.GetValues<WindowTab>())
         {
@@ -236,9 +237,9 @@ public sealed class ManageWindow
     /// </summary>
     public static string Caption(WindowTab tab) => tab switch
     {
-        WindowTab.Filters => "Storage filters",
-        WindowTab.Network => "Hauling network",
-        _ => "Network inventory",
+        WindowTab.Filters => ModText.Get("Storage filters"),
+        WindowTab.Network => ModText.Get("Hauling network"),
+        _ => ModText.Get("Network inventory"),
     };
 
     /// <summary>
@@ -248,7 +249,7 @@ public sealed class ManageWindow
     {
         float width = Width - Margin * 2, height = Height - BodyTop - Margin - FooterHeight;
         var body = kit.Box(Margin, BodyTop, width, height);
-        if (view is null) body.Children.Add(kit.Label("Looking over the network… (the storehouse is checked once it is built)", 0, 0, width, 24));
+        if (view is null) body.Children.Add(kit.Label(ModText.Get("Looking over the network… (the storehouse is checked once it is built)"), 0, 0, width, 24));
         else _tabs[_tab].Build(body, kit, view, width, height);
 
         window.Children.Add(body);

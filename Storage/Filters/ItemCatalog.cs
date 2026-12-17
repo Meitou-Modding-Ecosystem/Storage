@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
@@ -23,8 +24,10 @@ public sealed class ItemCatalog
     /// </summary>
     public static readonly (string Group, FcsRecordType Type)[] Groups =
     [
-        ("Items", FcsRecordType.Item), ("Weapons", FcsRecordType.Weapon), ("Crossbows", FcsRecordType.Crossbow), ("Armour", FcsRecordType.Armour),
-        ("Containers", FcsRecordType.Container), ("Limb replacements", FcsRecordType.LimbReplacement), ("Maps", FcsRecordType.MapItem),
+        (ModText.Mark("Items"), FcsRecordType.Item), (ModText.Mark("Weapons"), FcsRecordType.Weapon),
+        (ModText.Mark("Crossbows"), FcsRecordType.Crossbow), (ModText.Mark("Armour"), FcsRecordType.Armour),
+        (ModText.Mark("Containers"), FcsRecordType.Container), (ModText.Mark("Limb replacements"), FcsRecordType.LimbReplacement),
+        (ModText.Mark("Maps"), FcsRecordType.MapItem),
     ];
 
     /// <summary>
@@ -32,20 +35,38 @@ public sealed class ItemCatalog
     /// </summary>
     static readonly string[] FunctionNames =
     [
-        "Other", "First aid", "Splint kits", "Food", "Containers", "Weapons", "Clothing", "Other", "Narcotics", "Tools", "Other", "Blueprints",
-        "Robot repair", "Books", "Money", "Raw food", "Ammunition", "Severed limbs",
+        ModText.Mark("Other"), ModText.Mark("First aid"), ModText.Mark("Splint kits"), ModText.Mark("Food"), ModText.Mark("Containers"),
+        ModText.Mark("Weapons"), ModText.Mark("Clothing"), ModText.Mark("Other"), ModText.Mark("Narcotics"), ModText.Mark("Tools"),
+        ModText.Mark("Other"), ModText.Mark("Blueprints"), ModText.Mark("Robot repair"), ModText.Mark("Books"), ModText.Mark("Money"),
+        ModText.Mark("Raw food"), ModText.Mark("Ammunition"), ModText.Mark("Severed limbs"),
     ];
 
     /// <summary>
     /// The weapon skill category names (<c>WeaponCategory</c> of the FCS editor), by value 0 to 8.
     /// </summary>
     static readonly string[] WeaponCategoryNames =
-        ["Katanas", "Sabres", "Blunt", "Heavy weapons", "Hackers", "Unarmed", "Bows", "Turrets", "Polearms"];
+    [
+        ModText.Mark("Katanas"), ModText.Mark("Sabres"), ModText.Mark("Blunt"), ModText.Mark("Heavy weapons"), ModText.Mark("Hackers"),
+        ModText.Mark("Unarmed"), ModText.Mark("Bows"), ModText.Mark("Turrets"), ModText.Mark("Polearms"),
+    ];
 
     /// <summary>
     /// The limb replacement slot names, from slot 50.
     /// </summary>
-    static readonly string[] LimbNames = ["Left arm", "Right arm", "Left leg", "Right leg"];
+    static readonly string[] LimbNames =
+    [
+        ModText.Mark("Left arm"), ModText.Mark("Right arm"), ModText.Mark("Left leg"), ModText.Mark("Right leg"),
+    ];
+
+    /// <summary>
+    /// The armour slot names (<see cref="AttachSlot"/>'s names), by value.
+    /// </summary>
+    static readonly string[] SlotNames =
+    [
+        ModText.Mark("Weapon"), ModText.Mark("Back"), ModText.Mark("Hair"), ModText.Mark("Hat"), ModText.Mark("Eyes"), ModText.Mark("Body"),
+        ModText.Mark("Legs"), "None", ModText.Mark("Shirt"), ModText.Mark("Boots"), ModText.Mark("Gloves"), ModText.Mark("Neck"),
+        ModText.Mark("Backpack"), ModText.Mark("Beard"), ModText.Mark("Belt"),
+    ];
 
     /// <summary>
     /// The <c>item function</c> of blank blueprint look-template ITEMs, left out because they carry no research.
@@ -126,7 +147,7 @@ public sealed class ItemCatalog
         FcsRecordType.Armour => ArmourSlot(r.GetInt("slot", (int)AttachSlot.Body)),
         FcsRecordType.Item => Function(r.GetInt("item function")),
         FcsRecordType.LimbReplacement => Limb(r.GetInt("slot")),
-        _ => "Other",
+        _ => ModText.Mark("Other"),
     };
 
     /// <summary>
@@ -135,14 +156,19 @@ public sealed class ItemCatalog
     static string WeaponCategory(int category) => category switch
     {
         >= 0 and < 9 => WeaponCategoryNames[category],
-        >= 9 and < 21 => "Creature attacks",
-        _ => "Other",
+        >= 9 and < 21 => ModText.Mark("Creature attacks"),
+        _ => ModText.Mark("Other"),
     };
 
     /// <summary>
     /// An armour slot's name.
     /// </summary>
-    static string ArmourSlot(int slot) => Enum.IsDefined((AttachSlot)slot) && (AttachSlot)slot != AttachSlot.None ? ((AttachSlot)slot).ToString() : "Other";
+    static string ArmourSlot(int slot) => slot >= 0 && slot < SlotNames.Length && (AttachSlot)slot != AttachSlot.None ? SlotNames[slot] : "Other";
+
+    /// <summary>
+    /// A category or sub-category as the player reads it, in the game's language (the English name stays the filter's key).
+    /// </summary>
+    public static string Shown(string name) => ModText.Get(name);
 
     /// <summary>
     /// An item function's name.

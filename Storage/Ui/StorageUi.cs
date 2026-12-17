@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Host.Input;
 using Meitou.Game.Ui;
 using Meitou.Modding;
@@ -64,7 +65,7 @@ public sealed class StorageUi : IUiExtension
         _holds = holds;
         _window = new ManageWindow(system, context, () => _selected);
         context.AddFrame(OnFrame);
-        context.AddKeyAction(KeyName, "Manage storehouse", Pressed, Binding.Of(DefaultKey));
+        context.AddKeyAction(KeyName, ModText.Mark("Manage storehouse"), Pressed, Binding.Of(DefaultKey));
     }
 
     /// <summary>
@@ -110,8 +111,9 @@ public sealed class StorageUi : IUiExtension
         if (StorehouseOf(context) is not { } site) return [];
 
         _panel = (site, _frame);
-        string caption = _window.Shows(site) ? "Close storehouse settings" : "Manage storehouse";
-        return [new UiBuildingAction(caption, "Storage filters and priorities, the hauling network and everything in range.", () => _window.Toggle(site)).At(PanelOrder.Own)];
+        string caption = _window.Shows(site) ? ModText.Get("Close storehouse settings") : ModText.Get("Manage storehouse");
+        string tip = ModText.Get("Storage filters and priorities, the hauling network and everything in range.");
+        return [new UiBuildingAction(caption, tip, () => _window.Toggle(site)).At(PanelOrder.Own)];
     }
 
     /// <summary>
@@ -164,7 +166,8 @@ public sealed class StorageUi : IUiExtension
         _panel = (site, _frame);
         int haulers = _system()?.Views.GetValueOrDefault(site)?.Haulers.Count ?? 0;
         string value = $"{haulers}/{HaulerJobs.MaxHaulers}";
-        return [new UiBuildingRow("Haulers", haulers / (float)HaulerJobs.MaxHaulers, value, "People with the Storehouse hauler job here (at most three).")];
+        string tip = ModText.Get("People with the Storehouse hauler job here (at most three).");
+        return [new UiBuildingRow(ModText.Get("Haulers"), haulers / (float)HaulerJobs.MaxHaulers, value, tip)];
     }
 
     /// <summary>
