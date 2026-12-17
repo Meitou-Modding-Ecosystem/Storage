@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -27,17 +28,17 @@ public static class HaulerJobs
     /// <summary>
     /// The job's name in the jobs panel and on buttons.
     /// </summary>
-    public const string Name = "Storehouse hauler";
+    public static readonly string Name = ModText.Mark("Storehouse hauler");
 
     /// <summary>
     /// What a character the cap turns away says.
     /// </summary>
-    public const string FullBark = "This storehouse already has three haulers.";
+    public static readonly string FullBark = ModText.Mark("This storehouse already has three haulers.");
 
     /// <summary>
     /// The job's offer: the storehouse's right-click menu shows "Work as: Storehouse hauler" to selected people.
     /// </summary>
-    public static ModJobOffer Offer() => new(Type, [Ids.Storehouse], "Work as: " + Name, ModJobTakers.People);
+    public static ModJobOffer Offer() => new(Type, [Ids.Storehouse], ModText.Format("Work as: {1}", ModText.Get(Name)), ModJobTakers.People);
 
     /// <summary>
     /// The player's living characters holding the job at a storehouse, in slot order.
@@ -69,7 +70,7 @@ public static class HaulerJobs
 
             if (count >= MaxHaulers)
             {
-                world.Bark(who, FullBark);
+                world.Bark(who, ModText.Get(FullBark));
                 continue;
             }
 
@@ -117,7 +118,7 @@ public static class HaulerJobs
 
         if (HoldersAt(world, site).Count >= MaxHaulers)
         {
-            world.Bark(world.Characters.IdOf(slot), FullBark);
+            world.Bark(world.Characters.IdOf(slot), ModText.Get(FullBark));
             return;
         }
 
@@ -161,7 +162,7 @@ public static class HaulerJobs
             if (cold.Jobs[k].Type == Type && cold.Jobs[k].Site == site) RemoveAt(world, slot, cold, k);
         }
 
-        world.Bark(world.Characters.IdOf(slot), FullBark);
+        world.Bark(world.Characters.IdOf(slot), ModText.Get(FullBark));
         DecisionSystem.Request(cold);
     }
 

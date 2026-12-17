@@ -1,3 +1,5 @@
+using GutenStructure.Localisation;
+
 namespace Storage.Network;
 
 /// <summary>
@@ -96,10 +98,10 @@ public static class GridProblems
     /// </summary>
     public static string Describe(GridProblem problem) => problem switch
     {
-        GridProblem.Full => "Full: no room for what its links bring.",
-        GridProblem.PutForbidden => "Put priority Forbidden: haulers put nothing here.",
-        GridProblem.NothingToSend => "Nothing to send: none of what it holds is taken by its links' targets.",
-        GridProblem.Unlinked => "Unlinked: no wire in or out, and Pick up is off.",
+        GridProblem.Full => ModText.Get("Full: no room for what its links bring."),
+        GridProblem.PutForbidden => ModText.Get("Put priority Forbidden: haulers put nothing here."),
+        GridProblem.NothingToSend => ModText.Get("Nothing to send: none of what it holds is taken by its links' targets."),
+        GridProblem.Unlinked => ModText.Get("Unlinked: no wire in or out, and Pick up is off."),
         _ => "",
     };
 }

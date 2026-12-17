@@ -1,7 +1,9 @@
 using System.Globalization;
+using GutenStructure.Localisation;
 using Meitou.Game.Host.Input;
 using Meitou.Game.Ui;
 using Meitou.Modding;
+using Storage.Filters;
 using Storage.Network;
 
 namespace Storage.Ui;
@@ -65,12 +67,12 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
     /// </summary>
     void SearchBar(UiNode body, Kit kit, float width)
     {
-        body.Children.Add(kit.Label("Search", 0, 0, 60, 26, kit.Keys.Head));
+        body.Children.Add(kit.Label(ModText.Get("Search"), 0, 0, 60, 26, kit.Keys.Head));
         body.Children.Add(kit.TextBox("storage-inventory-search", _search, Kit.Args("i-search"), 64, 0, 320, 26, field: true));
-        body.Children.Add(kit.Button((_regex ? "☑" : "☐") + " Regex", Kit.Args("i-regex"), 394, 1, 90, 24));
-        body.Children.Add(kit.Button("Item names", Kit.Args("i-by", "0"), 494, 1, 120, 24, style: _byContainer ? kit.Keys.Tab : kit.Keys.TabOn));
-        body.Children.Add(kit.Button("Container names", Kit.Args("i-by", "1"), 618, 1, 140, 24, style: _byContainer ? kit.Keys.TabOn : kit.Keys.Tab));
-        body.Children.Add(kit.Label("Right-click a line: go there and open it.", 770, 0, width - 770, 26, kit.Keys.Hint));
+        body.Children.Add(kit.Button((_regex ? "☑ " : "☐ ") + ModText.Get("Regex"), Kit.Args("i-regex"), 394, 1, 90, 24));
+        body.Children.Add(kit.Button(ModText.Get("Item names"), Kit.Args("i-by", "0"), 494, 1, 120, 24, style: _byContainer ? kit.Keys.Tab : kit.Keys.TabOn));
+        body.Children.Add(kit.Button(ModText.Get("Container names"), Kit.Args("i-by", "1"), 618, 1, 140, 24, style: _byContainer ? kit.Keys.TabOn : kit.Keys.Tab));
+        body.Children.Add(kit.Label(ModText.Get("Right-click a line: go there and open it."), 770, 0, width - 770, 26, kit.Keys.Hint));
     }
 
     /// <summary>
@@ -82,7 +84,9 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
         string last = "";
         foreach (var line in lines)
         {
-            string heading = line.Sub.Length > 0 && line.Sub != line.Group ? $"{line.Group} / {line.Sub}" : line.Group;
+            string heading = line.Sub.Length > 0 && line.Sub != line.Group
+                ? $"{ItemCatalog.Shown(line.Group)} / {ItemCatalog.Shown(line.Sub)}"
+                : ItemCatalog.Shown(line.Group);
             if (heading != last) rows.Add((heading, null));
             rows.Add(("", line));
             last = heading;
@@ -101,7 +105,7 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
         var (first, count) = Kit.Shown(window.Offset(ListId), height, RowHeight, _rows.Count);
         for (int i = first; i < first + count; i++) list.Children.Add(Row(kit, i, width - 18));
 
-        if (_rows.Count == 0) list.Children.Add(kit.Label(error ?? "Nothing in range matches.", 0, 0, width, RowHeight, error is null ? kit.Keys.Hint : kit.Keys.Bad));
+        if (_rows.Count == 0) list.Children.Add(kit.Label(error ?? ModText.Get("Nothing in range matches."), 0, 0, width, RowHeight, error is null ? kit.Keys.Hint : kit.Keys.Bad));
         body.Children.Add(list);
     }
 
@@ -135,8 +139,8 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
     void Status(UiNode body, Kit kit, StorehouseView view, int count, float top, float width)
     {
         string text = (_hovered ?? _picked) is { } line
-            ? $"{line.Name} × {line.Count} in {line.SiteName}, {Metres(view, line)} m from the storehouse."
-            : $"{count} stacks in range. Hover or click a line to see its container.";
+            ? ModText.Format("{1} × {2} in {3}, {4} m from the storehouse.", line.Name, line.Count, line.SiteName, Metres(view, line))
+            : ModText.Format("{1} stacks in range. Hover or click a line to see its container.", count);
         body.Children.Add(kit.Label(text, 0, top, width, 24, kit.Keys.Hint));
     }
 
@@ -198,18 +202,18 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
         _picked = line;
         if (window.Selected() is not [var who, ..])
         {
-            window.Tell("Select one of your people first, then right-click the line.");
+            window.Tell(ModText.Get("Select one of your people first, then right-click the line."));
             return;
         }
 
         if (StorageWindows.Open(context.Interface, line.Site, who, 0))
         {
-            window.Tell($"On the way to {line.SiteName}; it opens on arrival.");
+            window.Tell(ModText.Format("On the way to {1}; it opens on arrival.", line.SiteName));
             return;
         }
 
         window.Send(new GoToStorageCommand(who, line.Site) { Tick = 0 });
-        window.Tell($"On the way to {line.SiteName}. Click it there to open it (this game cannot open it on arrival yet).");
+        window.Tell(ModText.Format("On the way to {1}. Click it there to open it (this game cannot open it on arrival yet).", line.SiteName));
     }
 
     #endregion

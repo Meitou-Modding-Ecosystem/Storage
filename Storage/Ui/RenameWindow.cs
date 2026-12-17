@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
@@ -21,7 +22,7 @@ public sealed class RenameWindow
     /// <summary>
     /// The Rename button's tooltip.
     /// </summary>
-    public const string Tooltip = "Give the building a name of your own, shown on its panel, its inventory and the jobs that use it.";
+    public static readonly string Tooltip = ModText.Mark("Give the building a name of your own, shown on its panel, its inventory and the jobs that use it.");
 
     /// <summary>
     /// The engine's own Rename dialog type (MeitouClientSandbox fork 39a1490b8, upstream next); a game that has it shows its own Rename button.
@@ -104,7 +105,7 @@ public sealed class RenameWindow
     {
         if (EngineHasButton || Renamable(context.Building, context.Snapshot) is not { } site) return [];
 
-        return [new UiBuildingAction("Rename", Tooltip, () => Open(site, context)).At(PanelOrder.Every)];
+        return [new UiBuildingAction(ModText.Get("Rename"), ModText.Get(Tooltip), () => Open(site, context)).At(PanelOrder.Every)];
     }
 
     /// <summary>
@@ -185,7 +186,7 @@ public sealed class RenameWindow
         {
             Placement = new UiPlacement(Width - Margin * 2, 26, Left: Margin, Top: 12),
             Style = _title,
-            Text = "RENAME",
+            Text = ModText.Get("RENAME"),
         });
         panel.Children.Add(new UiNode("rename-box", UiNodeKind.TextBox)
         {
@@ -198,8 +199,8 @@ public sealed class RenameWindow
         });
         _focus = false;
         float buttonWidth = 120, top = Height - Margin - 30;
-        panel.Children.Add(Button("rename-ok", "RENAME", _accept, Width - Margin * 2 - buttonWidth * 2 - 10 + Margin, top, buttonWidth));
-        panel.Children.Add(Button("rename-no", "CANCEL", _cancel, Width - Margin - buttonWidth, top, buttonWidth));
+        panel.Children.Add(Button("rename-ok", ModText.Get("RENAME"), _accept, Width - Margin * 2 - buttonWidth * 2 - 10 + Margin, top, buttonWidth));
+        panel.Children.Add(Button("rename-no", ModText.Get("CANCEL"), _cancel, Width - Margin - buttonWidth, top, buttonWidth));
         root.Children.Add(panel);
         return root;
     }
