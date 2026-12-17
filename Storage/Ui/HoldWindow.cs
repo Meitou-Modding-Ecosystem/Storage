@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Reflection;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Storage.Holds;
 
@@ -23,12 +24,12 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
     /// <summary>
     /// The button's tooltip.
     /// </summary>
-    public const string Tooltip = "Stop making an item once the outpost holds enough of it, and start again when the stock runs low.";
+    public static readonly string Tooltip = ModText.Mark("Stop making an item once the outpost holds enough of it, and start again when the stock runs low.");
 
     /// <summary>
     /// The button's tooltip on a Meitou without the engine's production hold hook.
     /// </summary>
-    public const string NoHookTooltip = "Needs a newer Meitou: this version cannot pause a machine, so the hold is kept but nothing pauses.";
+    public static readonly string NoHookTooltip = ModText.Mark("Needs a newer Meitou: this version cannot pause a machine, so the hold is kept but nothing pauses.");
 
     /// <summary>
     /// The machine being set and the panel context it was opened from; null while closed.
@@ -113,7 +114,7 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
     {
         if (BarControls.Clickable || HoldableOf(context) is not { } site) return [];
 
-        return [new UiBuildingAction("Production hold", hooked() ? Tooltip : NoHookTooltip, () => Open(site, context))];
+        return [new UiBuildingAction(ModText.Get("Production hold"), ModText.Get(hooked() ? Tooltip : NoHookTooltip), () => Open(site, context))];
     }
 
     /// <summary>
@@ -127,10 +128,12 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
         var rule = holds()?.Rule(site);
         var view = holds()?.Views.GetValueOrDefault(site);
         int? until = rule?.MakeUntil, at = rule?.ResumeAt;
-        string tip = !hooked() ? NoHookTooltip : BarControls.Clickable ? Tooltip + BarControls.Hint : Tooltip;
-        var pause = new UiBuildingRow(view is { Paused: true } ? "Pause at (paused)" : "Pause at", Fill(view?.Stock ?? 0, until),
-            until is null ? "Off" : $"{view?.Stock ?? 0}/{until}", tip);
-        var resume = new UiBuildingRow("Resume at", Fill(at ?? 0, until), at?.ToString(CultureInfo.InvariantCulture) ?? "Off", tip);
+        string tip = !hooked() ? ModText.Get(NoHookTooltip)
+            : BarControls.Clickable ? ModText.Get(Tooltip) + " " + ModText.Get(BarControls.Hint)
+            : ModText.Get(Tooltip);
+        var pause = new UiBuildingRow(view is { Paused: true } ? ModText.Get("Pause at (paused)") : ModText.Get("Pause at"), Fill(view?.Stock ?? 0, until),
+            until is null ? ModText.Get("Off") : $"{view?.Stock ?? 0}/{until}", tip);
+        var resume = new UiBuildingRow(ModText.Get("Resume at"), Fill(at ?? 0, until), at?.ToString(CultureInfo.InvariantCulture) ?? ModText.Get("Off"), tip);
 
         return
         [
@@ -224,15 +227,16 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
         root.Children.Add(new UiNode("hold-backdrop", UiNodeKind.Button) { Style = _dim, Action = _cancel });
         var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
         var panel = new UiNode("hold-panel") { Placement = placement, Style = _panel };
-        panel.Children.Add(Text("hold-title", "PRODUCTION HOLD", _title, 12));
-        panel.Children.Add(Text("hold-hint", hooked() ? "Leave Resume at blank to start again just below Pause at." : NoHookTooltip, _label, 40));
-        panel.Children.Add(Field("hold-until", "Pause at", _until, _typeUntil, 76, _focus));
-        panel.Children.Add(Field("hold-at", "Resume at", _at, _typeAt, 116, focus: false));
+        panel.Children.Add(Text("hold-title", ModText.Get("PRODUCTION HOLD"), _title, 12));
+        string hint = hooked() ? ModText.Get("Leave Resume at blank to start again just below Pause at.") : ModText.Get(NoHookTooltip);
+        panel.Children.Add(Text("hold-hint", hint, _label, 40));
+        panel.Children.Add(Field("hold-until", ModText.Get("Pause at"), _until, _typeUntil, 76, _focus));
+        panel.Children.Add(Field("hold-at", ModText.Get("Resume at"), _at, _typeAt, 116, focus: false));
         _focus = false;
         float buttonWidth = 120;
         float top = Height - Margin - 30;
-        panel.Children.Add(Button("hold-ok", "SET", _accept, Width - Margin * 2 - buttonWidth * 2 - 10 + Margin, top, buttonWidth));
-        panel.Children.Add(Button("hold-no", "CANCEL", _cancel, Width - Margin - buttonWidth, top, buttonWidth));
+        panel.Children.Add(Button("hold-ok", ModText.Get("SET"), _accept, Width - Margin * 2 - buttonWidth * 2 - 10 + Margin, top, buttonWidth));
+        panel.Children.Add(Button("hold-no", ModText.Get("CANCEL"), _cancel, Width - Margin - buttonWidth, top, buttonWidth));
         root.Children.Add(panel);
         return root;
     }
@@ -294,7 +298,7 @@ public static class BarControls
     /// <summary>
     /// The bars' tooltip addition where they take clicks.
     /// </summary>
-    public const string Hint = " Click the bar to type an amount; - and + change it by 1, Shift by 10.";
+    public static readonly string Hint = ModText.Mark("Click the bar to type an amount; - and + change it by 1, Shift by 10.");
 
     /// <summary>
     /// Whether the running Meitou's bars take a click and - / + buttons.

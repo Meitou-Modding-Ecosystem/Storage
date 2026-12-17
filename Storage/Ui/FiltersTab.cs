@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Production;
@@ -40,9 +41,9 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
 
         Categories(body, kit, view, catalog, height);
         float left = CategoryWidth + 12, right = width - left;
-        body.Children.Add(kit.Label("Search", left, 0, 60, 26, kit.Keys.Head));
+        body.Children.Add(kit.Label(ModText.Get("Search"), left, 0, 60, 26, kit.Keys.Head));
         body.Children.Add(kit.TextBox("storage-filter-search", _search, Kit.Args("f-search"), left + 64, 0, 260, 26));
-        body.Children.Add(kit.Label("Haulers bring allowed items, highest tier first.", left + 340, 0, right - 340, 26, kit.Keys.Hint));
+        body.Children.Add(kit.Label(ModText.Get("Haulers bring allowed items, highest tier first."), left + 340, 0, right - 340, 26, kit.Keys.Hint));
         Priorities(body, kit, view, left, 34, right);
         ScopeBar(body, kit, view, catalog, left, 68, right);
         Items(body, kit, view, catalog, left, 106, right, height - 106);
@@ -55,16 +56,16 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
     {
         var list = Kit.Scroll(CategoriesId, 0, 0, CategoryWidth, height);
         float top = 0;
-        list.Children.Add(CategoryRow(kit, "All items", "", "", null, top));
+        list.Children.Add(CategoryRow(kit, ModText.Get("All items"), "", "", null, top));
         foreach (string group in catalog.GroupNames)
         {
             top += RowHeight;
-            list.Children.Add(CategoryRow(kit, group, group, "", view.Filter.Set(FilterScope.Group, group), top));
+            list.Children.Add(CategoryRow(kit, ItemCatalog.Shown(group), group, "", view.Filter.Set(FilterScope.Group, group), top));
             foreach (string sub in catalog.SubsOf(group).Where(s => s.Length > 0))
             {
                 top += RowHeight;
                 var level = view.Filter.Set(FilterScope.Sub, StorehouseFilter.SubKey(group, sub));
-                list.Children.Add(CategoryRow(kit, "    " + sub, group, sub, level, top));
+                list.Children.Add(CategoryRow(kit, "    " + ItemCatalog.Shown(sub), group, sub, level, top));
             }
         }
 
@@ -91,9 +92,9 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
     /// </summary>
     static void Priorities(UiNode body, Kit kit, StorehouseView view, float left, float top, float width)
     {
-        PriorityControl(body, kit, "Put priority", StorageUse.Put, view.PutPriority, left, top);
-        PriorityControl(body, kit, "Take priority", StorageUse.Take, view.TakePriority, left + 300, top);
-        body.Children.Add(kit.Label("Put: where the game's haulers store things first. Take: where workers take from first.", left + 600, top,
+        PriorityControl(body, kit, ModText.Get("Put priority"), StorageUse.Put, view.PutPriority, left, top);
+        PriorityControl(body, kit, ModText.Get("Take priority"), StorageUse.Take, view.TakePriority, left + 300, top);
+        body.Children.Add(kit.Label(ModText.Get("Put: where the game's haulers store things first. Take: where workers take from first."), left + 600, top,
             width - 600, 28, kit.Keys.Hint));
     }
 
@@ -123,15 +124,18 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
     {
         if (_group.Length == 0 || _search.Length > 0)
         {
-            body.Children.Add(kit.Label("Pick a category to set all of it at once, or set items one by one.", left, top, width, 28, kit.Keys.Hint));
+            body.Children.Add(kit.Label(ModText.Get("Pick a category to set all of it at once, or set items one by one."), left, top, width, 28, kit.Keys.Hint));
             return;
         }
 
         var (scope, key) = _sub.Length > 0 ? (FilterScope.Sub, StorehouseFilter.SubKey(_group, _sub)) : (FilterScope.Group, _group);
         var own = view.Filter.Set(scope, key);
         var shown = own ?? (scope == FilterScope.Sub ? view.Filter.Set(FilterScope.Group, _group) : null) ?? StoragePriority.Normal;
-        string name = _sub.Length > 0 ? $"{_group} / {_sub}" : _group;
-        body.Children.Add(kit.Label($"All {name}: {FilterLevels.Name(shown)}{(own is null ? " (inherited)" : "")}", left, top, 360, 28, kit.Keys.Head));
+        string name = _sub.Length > 0 ? $"{ItemCatalog.Shown(_group)} / {ItemCatalog.Shown(_sub)}" : ItemCatalog.Shown(_group);
+        string text = own is null
+            ? ModText.Format("All {1}: {2} (inherited)", name, FilterLevels.Name(shown))
+            : ModText.Format("All {1}: {2}", name, FilterLevels.Name(shown));
+        body.Children.Add(kit.Label(text, left, top, 360, 28, kit.Keys.Head));
         LevelButtons(body, kit, scope, key, shown, own is not null, left + 370, top);
     }
 
@@ -142,12 +146,12 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
     {
         string s = ((int)scope).ToString(System.Globalization.CultureInfo.InvariantCulture);
         bool allowed = level != StoragePriority.Forbidden;
-        into.Children.Add(kit.Button(allowed ? "Forbid" : "Allow", Kit.Args("f-set", s, key, Code(FilterLevels.Toggle(level))), left, top + 2, 72, 22));
+        into.Children.Add(kit.Button(allowed ? ModText.Get("Forbid") : ModText.Get("Allow"), Kit.Args("f-set", s, key, Code(FilterLevels.Toggle(level))), left, top + 2, 72, 22));
         into.Children.Add(kit.Button("−", Kit.Args("f-set", s, key, Code(FilterLevels.Down(level))), left + 78, top + 2, 26, 22,
             allowed && level > FilterLevels.Lowest));
         into.Children.Add(kit.Button("+", Kit.Args("f-set", s, key, Code(FilterLevels.Up(level))), left + 108, top + 2, 26, 22,
             level < FilterLevels.Highest));
-        into.Children.Add(kit.Button("Reset", Kit.Args("f-set", s, key, ""), left + 140, top + 2, 60, 22, own));
+        into.Children.Add(kit.Button(ModText.Get("Reset"), Kit.Args("f-set", s, key, ""), left + 140, top + 2, 60, 22, own));
     }
 
     /// <summary>
@@ -166,7 +170,7 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
         var (first, count) = Kit.Shown(window.Offset(ItemsId), height, RowHeight, items.Count);
         for (int i = first; i < first + count; i++) list.Children.Add(ItemRow(kit, view, catalog, items[i], i * RowHeight, width - 18));
 
-        if (items.Count == 0) list.Children.Add(kit.Label("No items match.", 0, 0, width, RowHeight, kit.Keys.Hint));
+        if (items.Count == 0) list.Children.Add(kit.Label(ModText.Get("No items match."), 0, 0, width, RowHeight, kit.Keys.Hint));
         body.Children.Add(list);
     }
 
@@ -189,11 +193,11 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
         var level = view.Filter.Level(item.Id, catalog);
         bool own = view.Filter.Set(FilterScope.Item, item.Id) is not null;
         var row = kit.Box(0, top, width, RowHeight - 2, kit.Keys.Row);
-        string where = item.Sub.Length > 0 ? $"{item.Group} / {item.Sub}" : item.Group;
+        string where = item.Sub.Length > 0 ? $"{ItemCatalog.Shown(item.Group)} / {ItemCatalog.Shown(item.Sub)}" : ItemCatalog.Shown(item.Group);
         row.Children.Add(kit.Label(item.Name, 8, 0, width * 0.38f, RowHeight - 2));
         row.Children.Add(kit.Label(where, width * 0.38f + 8, 0, width * 0.22f, RowHeight - 2, kit.Keys.Hint));
         string style = level == StoragePriority.Forbidden ? kit.Keys.Bad : own ? kit.Keys.Head : kit.Keys.Hint;
-        row.Children.Add(kit.Label(FilterLevels.Name(level) + (own ? "" : " (inherited)"), width * 0.6f + 8, 0, 140, RowHeight - 2, style));
+        row.Children.Add(kit.Label(own ? FilterLevels.Name(level) : ModText.Format("{1} (inherited)", FilterLevels.Name(level)), width * 0.6f + 8, 0, 140, RowHeight - 2, style));
         LevelButtons(row, kit, FilterScope.Item, item.Id, level, own, width - 210, -2);
         return row;
     }

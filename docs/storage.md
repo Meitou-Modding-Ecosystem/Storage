@@ -163,3 +163,10 @@ Each storehouse's filters, its network's cursor, nodes (in or out, grid cell, co
 are saved in the mod's save data (`StorageSave`, version 7, with the network's order, each card's turn and what each hauler carries for the job, by its lasting id; version 4 reads as whole
 grid in turn). Versions before 4 read with each link on its source's own card and their split and turn
 dropped; version 2 with Pick up on the storehouse only, and version 1 with no copies.
+
+## Languages
+
+The mod's text is in every language Kenshi ships (GutenStructure docs/translations.md): `Storage/Locale/<code>.json` holds one catalogue per
+language, embedded in the assembly. `ModText.Register` gives it to the engine for the settings and other engine-drawn texts; other texts go
+through `ModText.Get`/`Format` where the mod makes them. A new or changed text needs its line in all nine catalogues (the shared tests check).
+

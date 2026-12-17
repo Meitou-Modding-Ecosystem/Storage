@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using GutenStructure.WhatsNew;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
@@ -42,6 +43,7 @@ public sealed class StorageMod : IMod, IModDataPhase
     /// </summary>
     public void Initialize(ModContext context)
     {
+        ModText.Register(context);
         var settings = context.AddSettings(StorageSettings.Current);
         context.AddJobType(HaulerJobs.Type, HaulerJobs.Name);
         if (context.Data.Find(Ids.Storehouse) is not null) context.AddJobOffer(HaulerJobs.Offer());
