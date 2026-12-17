@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Storage.Network;
 
 namespace Storage.Ui;
@@ -191,10 +192,9 @@ public static class GridLayout
     /// </summary>
     public static string StepLine(int card, int step, int steps)
     {
-        if (step <= 0) return card > 0 ? $"Copy {card} · sends nothing yet" : "Sends nothing yet";
+        if (step <= 0) return card > 0 ? ModText.Format("Copy {1} · sends nothing yet", card) : ModText.Get("Sends nothing yet");
 
-        string place = $"step {step} of {steps}";
-        return card > 0 ? $"Copy {card} · {place}" : "S" + place[1..];
+        return card > 0 ? ModText.Format("Copy {1} · step {2} of {3}", card, step, steps) : ModText.Format("Step {1} of {2}", step, steps);
     }
 
     /// <summary>
@@ -207,5 +207,5 @@ public static class GridLayout
     /// <summary>
     /// A card's second line: Copy N on a copy, then the node's kind. Plain text only: the game's font has no ⧉.
     /// </summary>
-    public static string CardLine(int card, string kind) => card > 0 ? $"Copy {card} · {kind}" : kind;
+    public static string CardLine(int card, string kind) => card > 0 ? ModText.Format("Copy {1} · {2}", card, kind) : kind;
 }

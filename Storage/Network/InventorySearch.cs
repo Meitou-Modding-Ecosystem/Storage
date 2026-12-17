@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using GutenStructure.Localisation;
 using Storage.Filters;
 
 namespace Storage.Network;
@@ -31,11 +32,11 @@ public static class InventorySearch
         }
         catch (ArgumentException)
         {
-            return ([], "Not a valid regular expression.");
+            return ([], ModText.Get("Not a valid regular expression."));
         }
         catch (RegexMatchTimeoutException)
         {
-            return ([], "The regular expression takes too long.");
+            return ([], ModText.Get("The regular expression takes too long."));
         }
     }
 

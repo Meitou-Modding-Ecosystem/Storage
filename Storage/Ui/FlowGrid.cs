@@ -1,4 +1,5 @@
 using System.Globalization;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Storage.Network;
 
@@ -155,14 +156,14 @@ public sealed class FlowGrid(ManageWindow window)
     void Tray(UiNode body, Kit kit, StorehouseView view, float top, float height)
     {
         float trayHeight = height * 0.5f;
-        body.Children.Add(kit.Label("Drag onto the grid to add:", 0, top, TrayWidth, 22, kit.Keys.Head));
+        body.Children.Add(kit.Label(ModText.Get("Drag onto the grid to add:"), 0, top, TrayWidth, 22, kit.Keys.Head));
         var tray = Kit.Scroll(TrayId, 0, top + 24, TrayWidth, trayHeight - 24);
         var outside = view.Nodes.Where(n => !view.Network.IsActive(n.Site)).OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase).ToList();
         for (int i = 0; i < outside.Count; i++)
             tray.Children.Add(Draggable(kit, $"storage-grid-tray-{i}", outside[i].Name, Kit.Args("g-add", outside[i].Site), 0, i * 28, TrayWidth - 18, 24,
                 kit.Keys.Row));
 
-        if (outside.Count == 0) tray.Children.Add(kit.Label("Everything in range is in.", 0, 0, TrayWidth - 18, 22, kit.Keys.Hint));
+        if (outside.Count == 0) tray.Children.Add(kit.Label(ModText.Get("Everything in range is in."), 0, 0, TrayWidth - 18, 22, kit.Keys.Hint));
         body.Children.Add(tray);
         Details(body, kit, view, top + trayHeight + 6, height - trayHeight - 6);
     }
@@ -176,7 +177,7 @@ public sealed class FlowGrid(ManageWindow window)
         body.Children.Add(box);
         if (_picked is not { } site || view.Node(site) is not { } node)
         {
-            box.Children.Add(kit.Label("Click a card to see it here.", 6, 4, TrayWidth - 12, 22, kit.Keys.Hint));
+            box.Children.Add(kit.Label(ModText.Get("Click a card to see it here."), 6, 4, TrayWidth - 12, 22, kit.Keys.Hint));
             NetworkTab.Haulers(box, kit, view, 32, TrayWidth);
             Highlights(box, kit, height - 30);
             return;
@@ -199,10 +200,10 @@ public sealed class FlowGrid(ManageWindow window)
 
         int card = view.Network.CardOf(new NetworkLink(site, "", _pickedCard));
         y = Links(box, kit, view, site, card, y + 4);
-        box.Children.Add(NetworkTab.PickUpBox(kit, view, node, 6, y, TrayWidth - 12, 24, "Pick up loose items"));
+        box.Children.Add(NetworkTab.PickUpBox(kit, view, node, 6, y, TrayWidth - 12, 24, ModText.Get("Pick up loose items")));
         Copies(box, kit, view, site, y + 28);
         if (node.Kind != NodeKind.Storehouse)
-            box.Children.Add(kit.Button("Take out of the network", Kit.Args("n-active", site, "0"), 6, y + 56, TrayWidth - 12, 24));
+            box.Children.Add(kit.Button(ModText.Get("Take out of the network"), Kit.Args("n-active", site, "0"), 6, y + 56, TrayWidth - 12, 24));
         Highlights(box, kit, y + 84);
         if (GridProblems.Of(view.Network, _nodes, site) is var problem and not GridProblem.None)
             box.Children.Add(kit.Label(GridProblems.Describe(problem), 6, y + 112, TrayWidth - 12, 20, kit.Keys.Bad));
@@ -214,9 +215,9 @@ public sealed class FlowGrid(ManageWindow window)
     void Highlights(UiNode box, Kit kit, float y)
     {
         float half = (TrayWidth - 16) / 2;
-        box.Children.Add(kit.Button(_showUnlinked ? "☑ Unlinked" : "☐ Unlinked", Kit.Args("g-show", "unlinked"), 6, y, half, 24,
+        box.Children.Add(kit.Button((_showUnlinked ? "☑ " : "☐ ") + ModText.Get("Unlinked"), Kit.Args("g-show", "unlinked"), 6, y, half, 24,
             style: _showUnlinked ? kit.Keys.TabOn : null));
-        box.Children.Add(kit.Button(_showProblems ? "☑ Problems" : "☐ Problems", Kit.Args("g-show", "problems"), 10 + half, y, half, 24,
+        box.Children.Add(kit.Button((_showProblems ? "☑ " : "☐ ") + ModText.Get("Problems"), Kit.Args("g-show", "problems"), 10 + half, y, half, 24,
             style: _showProblems ? kit.Keys.TabOn : null));
     }
 
@@ -228,10 +229,10 @@ public sealed class FlowGrid(ManageWindow window)
         int copies = view.Network.Nodes.GetValueOrDefault(site)?.Copies.Count ?? 0;
         bool copyPicked = _pickedCard > 0 && _pickedCard <= copies;
         float half = (TrayWidth - 16) / 2;
-        box.Children.Add(kit.Button("Add a copy", Kit.Args("g-copy", site), 6, y, copyPicked ? half : TrayWidth - 12, 24,
+        box.Children.Add(kit.Button(ModText.Get("Add a copy"), Kit.Args("g-copy", site), 6, y, copyPicked ? half : TrayWidth - 12, 24,
             copies < HaulingNetwork.MaxCopies));
         if (copyPicked)
-            box.Children.Add(kit.Button("Remove copy", Kit.Args("g-uncopy", site, Card(_pickedCard)), 10 + half, y, half, 24));
+            box.Children.Add(kit.Button(ModText.Get("Remove copy"), Kit.Args("g-uncopy", site, Card(_pickedCard)), 10 + half, y, half, 24));
     }
 
     /// <summary>
@@ -254,7 +255,7 @@ public sealed class FlowGrid(ManageWindow window)
         foreach (var link in links.Take(3))
         {
             index++;
-            string label = GridLayout.LinkRow(step, index, links.Count, view.Node(link.To)?.Name ?? "(gone)");
+            string label = GridLayout.LinkRow(step, index, links.Count, view.Node(link.To)?.Name ?? ModText.Get("(gone)"));
             box.Children.Add(kit.Label(label, 6, y, TrayWidth - 76, 22));
             box.Children.Add(kit.Button("↑", Kit.Args("n-move", link.From, link.To, "-1", Card(link.Card)), TrayWidth - 66, y + 1, 28, 20, index > 1));
             box.Children.Add(kit.Button("×", Kit.Args("n-unlink", link.From, link.To, Card(link.Card)), TrayWidth - 34, y + 1, 28, 20));
@@ -392,7 +393,12 @@ public sealed class FlowGrid(ManageWindow window)
     /// <summary>
     /// A node's kind, short.
     /// </summary>
-    static string Kind(NodeView node) => node.Kind switch { NodeKind.Storehouse => "storehouse", NodeKind.Machine => "machine", _ => "storage" };
+    static string Kind(NodeView node) => node.Kind switch
+    {
+        NodeKind.Storehouse => ModText.Get("storehouse"),
+        NodeKind.Machine => ModText.Get("machine"),
+        _ => ModText.Get("storage"),
+    };
 
     /// <summary>
     /// A node that takes presses, drags and the release.
@@ -463,13 +469,13 @@ public sealed class FlowGrid(ManageWindow window)
         var own = _cards.FirstOrDefault(c => c.Site == site && c.Card == 0);
         if (own.Site is null || GridLayout.FreeNear(_cards, own.Cell) is not { } cell)
         {
-            window.Tell("No free cell on the grid for a copy.");
+            window.Tell(ModText.Get("No free cell on the grid for a copy."));
             return true;
         }
 
         window.Send(new CopyNodeCommand(view.Site, site, true, cell.Column, cell.Row) { Tick = 0 });
         _pickedCard = (view.Network.Nodes.GetValueOrDefault(site)?.Copies.Count ?? 0) + 1;
-        window.Tell($"Added a copy of {view.Node(site)?.Name ?? site}: drag it where its wires should meet it.");
+        window.Tell(ModText.Format("Added a copy of {1}: drag it where its wires should meet it.", view.Node(site)?.Name ?? site));
         return true;
     }
 
@@ -535,13 +541,14 @@ public sealed class FlowGrid(ManageWindow window)
 
         if (!StorehouseView.Compatible(source, target, catalog))
         {
-            window.Tell($"{target.Name} takes nothing {source.Name} sends.");
+            window.Tell(ModText.Format("{1} takes nothing {2} sends.", target.Name, source.Name));
             return;
         }
 
         window.Send(new LinkCommand(view.Site, from, to, true, Card: card) { Tick = 0 });
-        string copy = card > 0 ? $" (copy {card})" : "";
-        window.Tell($"Linked {source.Name}{copy} → {target.Name}.");
+        window.Tell(card > 0
+            ? ModText.Format("Linked {1} (copy {2}) → {3}.", source.Name, card, target.Name)
+            : ModText.Format("Linked {1} → {2}.", source.Name, target.Name));
     }
 
     #endregion

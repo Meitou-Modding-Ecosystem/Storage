@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -43,8 +44,8 @@ public static class StorehouseRecords
     /// <summary>
     /// The build menu text.
     /// </summary>
-    public const string Description = "An Edo-period granary roofed in salvaged metal: large general storage. Build it outdoors. Its haulers (up to three) gather the items its"
-        + " filters allow from around your outpost and run the hauling network you lay out in its Manage storehouse window (bottom-left panel button).";
+    public static readonly string Description = ModText.Mark("An Edo-period granary roofed in salvaged metal: large general storage. Build it outdoors."
+        + " Its haulers (up to three) gather the items its filters allow from around your outpost and run the hauling network you lay out in its Manage storehouse window (bottom-left panel button).");
 
     /// <summary>
     /// The storehouse record; null when the game has neither the imported look nor a General storage building to stand in for it.
@@ -97,11 +98,11 @@ public static class StorehouseRecords
     /// </summary>
     public static FcsRecord Research(GameDatabase game)
     {
-        var record = RecordKit.New(Ids.StorehouseResearch, FcsRecordType.Research, "Storehouse");
+        var record = RecordKit.New(Ids.StorehouseResearch, FcsRecordType.Research, ModText.Get("Storehouse"));
         record.Ints["level"] = 1;
         record.Ints["time"] = ResearchHours;
         record.Strings["category"] = StorageResearchCategory(game) ?? ResearchCategory;
-        record.Strings["description"] = "Plans for a large general storage with haulers. Most starts already know them.";
+        record.Strings["description"] = ModText.Get("Plans for a large general storage with haulers. Most starts already know them.");
         RecordKit.Links(record, "enable buildings", (Ids.Storehouse, 0, 0));
         return record;
     }
@@ -127,7 +128,7 @@ public static class StorehouseRecords
     /// </summary>
     static FcsRecord Storehouse(GameRecord look)
     {
-        var record = RecordKit.Copy(look, Ids.Storehouse, "Storehouse", "functionality", "upgrades to", "produces", "limit inventory");
+        var record = RecordKit.Copy(look, Ids.Storehouse, ModText.Get("Storehouse"), "functionality", "upgrades to", "produces", "limit inventory");
         RecordKit.Links(record, "functionality", (GeneralStorage, 0, 0));
         record.Bools["has inventory"] = true;
         record.Bools["has lock"] = false;
@@ -143,7 +144,7 @@ public static class StorehouseRecords
         // Never the look's build menu group: copied from a stand-in look another mod put in a group (Forgotten Buildings groups the Storage Chest
         // as "General Storage Chest"), the storehouse would fold into that group behind its default member and seem missing from the menu.
         record.Strings["building group"] = "";
-        record.Strings["Description"] = Description;
+        record.Strings["Description"] = ModText.Get(Description);
         SetCost(record);
         return record;
     }

@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Simulation.Items;
 
 namespace Storage.Filters;
@@ -37,7 +38,18 @@ public static class FilterLevels
     /// <summary>
     /// A tier's name as the window shows it.
     /// </summary>
-    public static string Name(StoragePriority level) => level.ToString();
+    public static string Name(StoragePriority level) => level switch
+    {
+        StoragePriority.Forbidden => ModText.Get("Forbidden"),
+        StoragePriority.Low => ModText.Get("Low"),
+        StoragePriority.Deferred => ModText.Get("Deferred"),
+        StoragePriority.Normal => ModText.Get("Normal"),
+        StoragePriority.Preferred => ModText.Get("Preferred"),
+        StoragePriority.Important => ModText.Get("Important"),
+        StoragePriority.High => ModText.Get("High"),
+        StoragePriority.Critical => ModText.Get("Critical"),
+        _ => level.ToString(),
+    };
 }
 
 /// <summary>
