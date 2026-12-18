@@ -18,6 +18,28 @@ public sealed record SetHoldCommand(string Site, int? MakeUntil, int? ResumeAt) 
 public sealed record HoldView(int? MakeUntil, int? ResumeAt, string? Item, int Stock, bool Paused);
 
 /// <summary>
+/// What the panels show of the production holds: each held machine's <see cref="HoldView"/>, and the played factions' machines that take a hold.
+/// Never changes once published.
+/// </summary>
+public sealed record HoldsView(IReadOnlyDictionary<string, HoldView> Views, IReadOnlySet<string> Machines)
+{
+    /// <summary>
+    /// No hold and no machine.
+    /// </summary>
+    public static readonly HoldsView Empty = new(new Dictionary<string, HoldView>(), FrozenSet<string>.Empty);
+
+    /// <summary>
+    /// Whether the machine at <paramref name="site"/> takes a hold.
+    /// </summary>
+    public bool Holdable(string site) => Machines.Contains(site);
+
+    /// <summary>
+    /// The hold of the machine at <paramref name="site"/>; null when it has none.
+    /// </summary>
+    public HoldView? Of(string site) => Views.GetValueOrDefault(site);
+}
+
+/// <summary>
 /// The production holds (docs/storage.md "Production holds"): each machine's Make until / Resume at, updated from the outpost's stock every
 /// <see cref="UpdateEveryTicks"/>; the engine asks <see cref="Holds"/> whether a machine may make an item. Saved in the mod's sidecar.
 /// </summary>
@@ -44,24 +66,24 @@ public sealed class HoldSystem : ITickSystem, IStateHashed, IModSaveData
     volatile FrozenSet<(string Site, string Item)> _paused = FrozenSet<(string, string)>.Empty;
 
     /// <summary>
-    /// What each held machine's panel shows, replaced whole by each update.
+    /// What the panels show (each held machine's hold, the machines that take one), replaced whole by each update.
     /// </summary>
-    volatile IReadOnlyDictionary<string, HoldView> _views = new Dictionary<string, HoldView>();
+    volatile HoldsView _published = HoldsView.Empty;
+
+    /// <summary>
+    /// What the panels show, as of the last update; any thread. The snapshot carries it to every machine (docs/storage.md "Multiplayer").
+    /// </summary>
+    public HoldsView Published => _published;
 
     /// <summary>
     /// The panel views by site id; any thread.
     /// </summary>
-    public IReadOnlyDictionary<string, HoldView> Views => _views;
+    public IReadOnlyDictionary<string, HoldView> Views => _published.Views;
 
     /// <summary>
-    /// The player's complete machines that take a hold, replaced whole by each update.
+    /// Whether the played faction's machine at <paramref name="site"/> takes a hold (it makes an item); any thread, as of the last update.
     /// </summary>
-    volatile FrozenSet<string> _holdable = FrozenSet<string>.Empty;
-
-    /// <summary>
-    /// Whether the player's machine at <paramref name="site"/> takes a hold (it makes an item); any thread, as of the last update.
-    /// </summary>
-    public bool Holdable(string site) => _holdable.Contains(site);
+    public bool Holdable(string site) => _published.Holdable(site);
 
     /// <summary>
     /// Whether production of <paramref name="item"/> at <paramref name="site"/> is paused; any thread.
@@ -90,7 +112,7 @@ public sealed class HoldSystem : ITickSystem, IStateHashed, IModSaveData
     public void Set(World world, SetHoldCommand set)
     {
         if (world.Machines.Find(set.Site) is not { } m || !HoldStock.CanHold(m)) return;
-        if (world.Buildings.Find(set.Site) is not { Complete: true } site || site.Owner != world.Player.Faction) return;
+        if (world.Buildings.Find(set.Site) is not { Complete: true } site || !Played.Faction(world, site.Owner)) return;
 
         if (!_rules.TryGetValue(set.Site, out var rule)) rule = new HoldRule();
         rule.Set(set.MakeUntil, set.ResumeAt);
@@ -118,11 +140,11 @@ public sealed class HoldSystem : ITickSystem, IStateHashed, IModSaveData
             views[id] = site.Complete ? UpdateOne(world, m, site, rule, counted) : View(rule, null, 0);
         }
 
-        _views = views;
-        _holdable = world.Machines.All
-            .Where(m => HoldStock.CanHold(m) && world.Buildings.Find(m.Site) is { Complete: true, Destroyed: false } at && at.Owner == world.Player.Faction)
+        var holdable = world.Machines.All
+            .Where(m => HoldStock.CanHold(m) && world.Buildings.Find(m.Site) is { Complete: true, Destroyed: false } at && Played.Faction(world, at.Owner))
             .Select(m => m.Site)
             .ToFrozenSet(StringComparer.Ordinal);
+        _published = new HoldsView(views, holdable);
         _paused = _rules.SelectMany(r => r.Value.Held.Select(item => (r.Key, item))).ToFrozenSet();
     }
 

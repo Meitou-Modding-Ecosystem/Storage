@@ -14,7 +14,7 @@ namespace Storage.Ui;
 /// window has Pause at and Resume at boxes (blank: off); SET (or Enter) sends <see cref="SetHoldCommand"/>; Cancel, Esc or a click outside changes
 /// nothing. Host thread.
 /// </summary>
-public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
+public sealed class HoldWindow(Func<HoldsView?> holds, Func<bool> hooked)
 {
     /// <summary>
     /// The window's size, pixels.
@@ -125,9 +125,8 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
     {
         if (HoldableOf(context) is not { } site) return [];
 
-        var rule = holds()?.Rule(site);
-        var view = holds()?.Views.GetValueOrDefault(site);
-        int? until = rule?.MakeUntil, at = rule?.ResumeAt;
+        var view = holds()?.Of(site);
+        int? until = view?.MakeUntil, at = view?.ResumeAt;
         string tip = !hooked() ? ModText.Get(NoHookTooltip)
             : BarControls.Clickable ? ModText.Get(Tooltip) + " " + ModText.Get(BarControls.Hint)
             : ModText.Get(Tooltip);
@@ -186,7 +185,7 @@ public sealed class HoldWindow(Func<HoldSystem?> holds, Func<bool> hooked)
     /// </summary>
     void Open(string site, UiBuildingContext panel)
     {
-        var rule = holds()?.Rule(site);
+        var rule = holds()?.Of(site);
         _open = (site, panel);
         _until = rule?.MakeUntil?.ToString(CultureInfo.InvariantCulture) ?? "";
         _at = rule?.ResumeAt?.ToString(CultureInfo.InvariantCulture) ?? "";

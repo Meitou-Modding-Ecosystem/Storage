@@ -70,7 +70,7 @@ public static class NetworkScan
         var gather = new List<GatherSource>();
         var inventory = new List<InventoryLine>();
         var (centre, radius) = Reach(world, storehouse);
-        foreach (var site in InRange(world, centre, radius))
+        foreach (var site in InRange(world, centre, radius, storehouse.Owner))
         {
             if (world.Machines.Find(site.Id) is not { } machine || Node(site, storehouse, machine, data, probes) is not { } node) continue;
 
@@ -79,15 +79,16 @@ public static class NetworkScan
             if (node.Kind == NodeKind.Machine && !network.Out(site.Id).Any()) AddOutput(gather, node);
         }
 
-        if (gatherGround) AddGround(world, centre, radius, gather);
+        if (gatherGround) AddGround(world, centre, radius, storehouse.Owner, gather);
         return new ScanResult(nodes, gather, inventory);
     }
 
     /// <summary>
-    /// The player's finished buildings within <paramref name="radius"/> of a point, in site order.
+    /// The finished buildings of <paramref name="owner"/> (the storehouse's faction, any player's in multiplayer) within <paramref name="radius"/>
+    /// of a point, in site order.
     /// </summary>
-    public static IEnumerable<BuildSite> InRange(World world, Vector3 at, float radius) =>
-        world.Buildings.All.Where(s => s.Complete && !s.Destroyed && s.Owner == world.Player.Faction && Flat(s.Position, at) <= radius);
+    public static IEnumerable<BuildSite> InRange(World world, Vector3 at, float radius, int owner) =>
+        world.Buildings.All.Where(s => s.Complete && !s.Destroyed && s.Owner == owner && Flat(s.Position, at) <= radius);
 
     /// <summary>
     /// The distance between two points on the ground plane.
@@ -271,14 +272,14 @@ public static class NetworkScan
     }
 
     /// <summary>
-    /// The loose items in range the player's people may take: no owner or the player's faction's, not a bag with things inside.
+    /// The loose items in range the storehouse's people may take: no owner or <paramref name="owner"/>'s, not a bag with things inside.
     /// </summary>
-    static void AddGround(World world, Vector3 at, float radius, List<GatherSource> gather)
+    static void AddGround(World world, Vector3 at, float radius, int owner, List<GatherSource> gather)
     {
         foreach (var g in world.GroundItems.All)
         {
             if (g.Item.Contents is not null || Flat(g.Position, at) > radius) continue;
-            if (g.OwnedBy >= 0 && g.OwnedBy != world.Player.Faction) continue;
+            if (g.OwnedBy >= 0 && g.OwnedBy != owner) continue;
 
             gather.Add(new GatherSource(new PickPlace(PickKind.Ground, "", g.Id, g.Position), g.Item.Record, g.Item.Type, g.Item.Quantity));
         }

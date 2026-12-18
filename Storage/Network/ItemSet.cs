@@ -47,6 +47,20 @@ public sealed class ItemSet
     public static ItemSet Of(IEnumerable<string> records) => new(null, new HashSet<string>(records, StringComparer.Ordinal));
 
     /// <summary>
+    /// The set of the record type <paramref name="type"/> (null: any) holding <paramref name="records"/> only (null: any of the type), as
+    /// <see cref="Type"/> and <see cref="Records"/> give it back: <see cref="Everything"/> and <see cref="Nothing"/> come back as themselves.
+    /// </summary>
+    public static ItemSet Of(FcsRecordType? type, IEnumerable<string>? records)
+    {
+        if (records is null) return type is { } t ? OfType(t) : Everything;
+
+        var listed = new HashSet<string>(records, StringComparer.Ordinal);
+        if (type is null && listed.Count == 0) return Nothing;
+
+        return new ItemSet(type, listed);
+    }
+
+    /// <summary>
     /// Whether it holds an item of this record and type.
     /// </summary>
     public bool Contains(string record, FcsRecordType type) =>
