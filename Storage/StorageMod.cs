@@ -6,6 +6,7 @@ using Meitou.Simulation;
 using Storage.Filters;
 using Storage.Hauling;
 using Storage.Holds;
+using Storage.Multiplayer;
 using Storage.Network;
 using Storage.Records;
 using Storage.Ui;
@@ -24,7 +25,7 @@ public sealed class StorageMod : IMod, IModDataPhase
     public const string Id = "storage";
 
     /// <summary>
-    /// The system of the latest world, for the interface and the debug row.
+    /// The system of the latest world, for the snapshot view.
     /// </summary>
     StorageSystem? _latest;
 
@@ -61,22 +62,42 @@ public sealed class StorageMod : IMod, IModDataPhase
         else
             context.Log("This Meitou cannot pause machines: production holds are kept but do nothing until a newer version.");
 
-        var holdWindow = new HoldWindow(() => _holds, () => hooked);
-        context.AddUi(new StorageUi(() => _latest, context, holdWindow));
-        WhatsNewWindow.Add(context, settings, () => _latest?.ReadyFrom is not null, () => PlayedBefore(_latest));
-        context.AddDebugCommand("Storage: storehouses", _ => Told(context, Summary(_latest)));
+        var feed = Network(context, data.Catalog);
+        var holdWindow = new HoldWindow(() => feed.Current?.Holds, () => hooked);
+        context.AddUi(new StorageUi(() => feed.Current, context, holdWindow));
+        WhatsNewWindow.Add(context, settings, () => feed.Current?.ReadyFrom is not null, () => PlayedBefore(feed.Current));
+        context.AddDebugCommand("Storage: storehouses", _ => Told(context, Summary(feed.Current)));
     }
 
     /// <summary>
-    /// Whether the world <paramref name="system"/> runs came from a save that had the mod's data: the What's new window then shows a player who
-    /// kept no seen version the newest releases; anyone else starts from this version.
+    /// The snapshot extra's name: known everywhere as <c>storage:view</c>.
     /// </summary>
-    public static bool PlayedBefore(StorageSystem? system) => system is { ReadyFrom: true, PlayedBefore: true };
+    public const string ViewName = "view";
+
+    /// <summary>
+    /// Registers what crosses between machines in multiplayer (docs/storage.md "Multiplayer"): every command, and the windows' view, published by
+    /// the server with each snapshot and read by every machine's windows from the feed returned.
+    /// </summary>
+    StorageFeed Network(ModContext context, ItemCatalog catalog)
+    {
+        CommandTypes.Register(context);
+        context.RegisterSnapshotExtra(ViewName, new SnapshotCodec(catalog));
+        context.AddSystem("storage view", _ => new SnapshotSource(() => _latest, () => _holds, catalog), SystemAnchor.End);
+        var feed = new StorageFeed();
+        context.AddFrame(frame => feed.Take(frame.Snapshot));
+        return feed;
+    }
+
+    /// <summary>
+    /// Whether the world of <paramref name="view"/> came from a save that had the mod's data: the What's new window then shows a player who kept
+    /// no seen version the newest releases; anyone else starts from this version.
+    /// </summary>
+    public static bool PlayedBefore(StorageSnapshot? view) => view is { ReadyFrom: true, PlayedBefore: true };
 
     /// <summary>
     /// The debug row's answer: each storehouse's nodes, links, items and haulers.
     /// </summary>
-    static string Summary(StorageSystem? system)
+    static string Summary(StorageSnapshot? system)
     {
         if (system is null) return "no world yet";
         if (system.Views.Count == 0) return "no storehouse yet";

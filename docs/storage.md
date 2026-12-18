@@ -138,6 +138,22 @@ Cancel, Esc or a click outside changes nothing.
   shown, and the button says it needs a newer Meitou.
 - **Save:** the mod's `holds` save data (`HoldSystem`, version 1): each held machine's site, amounts and paused items.
 
+## Multiplayer
+
+Needs Meitou 0.28.0 (`apiVersion` 9). Only the server runs the mod's systems; a joined player's machine has the windows only.
+
+- Played factions (`Played.Faction`): the host's and every joined player's. Each finished storehouse of any of them is scanned, hauls and
+  takes the Storehouse hauler job; its range holds only its own faction's buildings and loose items no one owns or its faction owns.
+  Production holds work on any played faction's machines and count each machine's own outpost stock.
+- Commands (`Multiplayer/CommandTypes`, `RegisterCommand`, known as `storage:<name>`): `set-filter`, `rescan`, `set-node-active`,
+  `set-pick-up`, `set-flow-order`, `place-node`, `copy-node`, `link`, `assign-haulers`, `go-to-storage`, `set-hold`. The server takes one from a
+  joined player only when the sender's faction owns the storehouse or machine; `assign-haulers` (the sender's selection, at most 256) and
+  `go-to-storage` also need every character named to be of the sender's faction.
+- Windows' view (`Multiplayer/SnapshotSource`, snapshot extra `storage:view`, `SnapshotCodec`): every storehouse view (filters, network,
+  nodes, inventory, haulers, Put and Take priority), the production holds and the What's new state, published with each snapshot. Every
+  machine's windows, the server's too, read it from the frame's snapshot (`StorageFeed`). A node's room for each item its network holds is
+  counted when the server first writes a view (scans every 2 s). Names and haulers' lines are in the server's language.
+
 ## Panel order
 
 On a Meitou with `UiBuildingAction.Priority` (set by reflection, `PanelOrder`), Manage storehouse shows above other mods' building panel buttons

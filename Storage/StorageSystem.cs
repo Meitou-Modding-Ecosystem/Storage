@@ -151,7 +151,7 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
                 _rescan.Add(l.Storehouse);
                 break;
             case RescanCommand r: _rescan.Add(r.Storehouse); break;
-            case AssignHaulersCommand h when IsStorehouse(world, h.Storehouse): HaulerJobs.Assign(world, h.Storehouse); break;
+            case AssignHaulersCommand h when IsStorehouse(world, h.Storehouse): HaulerJobs.Assign(world, h.Storehouse, h.Who); break;
             case GoToStorageCommand g: GoTo(world, g); break;
         }
     }
@@ -247,16 +247,16 @@ public sealed class StorageSystem(ScanData data) : ITickSystem, IStateHashed, IM
     }
 
     /// <summary>
-    /// The player's finished storehouses, in site order.
+    /// The players' finished storehouses (every played faction's in multiplayer), in site order.
     /// </summary>
     static IEnumerable<BuildSite> Storehouses(World world) =>
-        world.Buildings.All.Where(s => s.Record == Ids.Storehouse && s.Complete && !s.Destroyed && s.Owner == world.Player.Faction);
+        world.Buildings.All.Where(s => s.Record == Ids.Storehouse && s.Complete && !s.Destroyed && Played.Faction(world, s.Owner));
 
     /// <summary>
-    /// Whether a site is one of the player's finished storehouses.
+    /// Whether a site is a finished storehouse of a played faction.
     /// </summary>
-    static bool IsStorehouse(World world, string site) =>
-        world.Buildings.Find(site) is { Record: Ids.Storehouse, Complete: true, Destroyed: false } s && s.Owner == world.Player.Faction;
+    public static bool IsStorehouse(World world, string site) =>
+        world.Buildings.Find(site) is { Record: Ids.Storehouse, Complete: true, Destroyed: false } s && Played.Faction(world, s.Owner);
 
     #endregion
 

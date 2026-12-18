@@ -98,7 +98,7 @@ public static class StorageSave
     /// <summary>
     /// The filter's levels.
     /// </summary>
-    static void WriteFilter(BinaryWriter w, StorehouseFilter filter)
+    internal static void WriteFilter(BinaryWriter w, StorehouseFilter filter)
     {
         var entries = filter.Entries().ToList();
         w.Write(entries.Count);
@@ -113,7 +113,7 @@ public static class StorageSave
     /// <summary>
     /// Reads a filter's levels.
     /// </summary>
-    static void ReadFilter(BinaryReader r, StorehouseFilter filter)
+    internal static void ReadFilter(BinaryReader r, StorehouseFilter filter)
     {
         int count = r.ReadInt32();
         for (int k = 0; k < count; k++)
@@ -127,7 +127,7 @@ public static class StorageSave
     /// <summary>
     /// The network's nodes and links.
     /// </summary>
-    static void WriteNetwork(BinaryWriter w, HaulingNetwork network)
+    internal static void WriteNetwork(BinaryWriter w, HaulingNetwork network)
     {
         w.Write(network.Cursor);
         w.Write((byte)network.Order);
@@ -167,7 +167,7 @@ public static class StorageSave
     /// <summary>
     /// Reads a network's nodes and links, as <paramref name="version"/> wrote them.
     /// </summary>
-    static void ReadNetwork(BinaryReader r, HaulingNetwork network, int version)
+    internal static void ReadNetwork(BinaryReader r, HaulingNetwork network, int version)
     {
         if (version >= 4) network.Cursor = r.ReadInt32();
         if (version >= 5) network.Order = (FlowOrder)r.ReadByte();
