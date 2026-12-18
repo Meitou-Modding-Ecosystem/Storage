@@ -194,7 +194,7 @@ public sealed class NetworkTab : IWindowTab
                     : ModText.Get("Haulers now start at the top left card every trip."));
                 return true;
             case "n-rescan": _window.Send(new RescanCommand(house) { Tick = 0 }); _window.Tell(ModText.Get("Checking the network now.")); return true;
-            case "n-assign": _window.Send(new AssignHaulersCommand(house) { Tick = 0 }); return true;
+            case "n-assign": _window.Send(new AssignHaulersCommand(house, [.. _window.Selected()]) { Tick = 0 }); return true;
             case "n-active": _window.Send(new SetNodeActiveCommand(house, parts[1], parts[2] == "1") { Tick = 0 }); return true;
             case "n-pickup": SetPickUp(view, parts[1], parts[2] == "1"); return true;
             case "n-unlink": _window.Send(new LinkCommand(house, parts[1], parts[2], false, Card: CardArg(parts, 3)) { Tick = 0 }); return true;

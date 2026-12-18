@@ -23,7 +23,7 @@ public sealed class StorageUi : IUiExtension
     /// <summary>
     /// The system of the running world.
     /// </summary>
-    readonly Func<StorageSystem?> _system;
+    readonly Func<Multiplayer.StorageSnapshot?> _system;
 
     /// <summary>
     /// The Manage storehouse window.
@@ -59,7 +59,7 @@ public sealed class StorageUi : IUiExtension
     /// <summary>
     /// The interface over <paramref name="system"/>; registers a frame callback on <paramref name="context"/> for the selection.
     /// </summary>
-    public StorageUi(Func<StorageSystem?> system, ModContext context, HoldWindow holds)
+    public StorageUi(Func<Multiplayer.StorageSnapshot?> system, ModContext context, HoldWindow holds)
     {
         _system = system;
         _holds = holds;

@@ -63,7 +63,7 @@ public sealed class ManageWindow
     /// <summary>
     /// The system of the running world.
     /// </summary>
-    readonly Func<StorageSystem?> _system;
+    readonly Func<Multiplayer.StorageSnapshot?> _system;
 
     /// <summary>
     /// The mod's context: the command queue and the tick.
@@ -108,7 +108,7 @@ public sealed class ManageWindow
     /// <summary>
     /// The window over <paramref name="system"/>'s views; <paramref name="selected"/> gives the player's selected characters.
     /// </summary>
-    public ManageWindow(Func<StorageSystem?> system, ModContext context, Func<IReadOnlyList<CharacterId>> selected)
+    public ManageWindow(Func<Multiplayer.StorageSnapshot?> system, ModContext context, Func<IReadOnlyList<CharacterId>> selected)
     {
         _system = system;
         _context = context;
