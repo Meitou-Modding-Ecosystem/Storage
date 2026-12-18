@@ -48,9 +48,9 @@ public sealed record LinkCommand(string Storehouse, string From, string To, bool
 public sealed record RescanCommand(string Storehouse) : SimCommand;
 
 /// <summary>
-/// Gives the selected characters the hauler job at a storehouse.
+/// Gives the sender's selected characters <see cref="Who"/> the hauler job at a storehouse (each machine sends its own player's selection).
 /// </summary>
-public sealed record AssignHaulersCommand(string Storehouse) : SimCommand;
+public sealed record AssignHaulersCommand(string Storehouse, IReadOnlyList<CharacterId> Who) : SimCommand;
 
 /// <summary>
 /// Sends a selected character to a storage of the network (the network inventory's Go there): a move order to it.

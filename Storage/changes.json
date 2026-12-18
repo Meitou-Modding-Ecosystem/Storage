@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.2.1",
+    "lines": [
+      "Multiplayer: every player can build and run their own storehouses, hauling networks and production holds, and joined players see and change them in the windows.",
+      "Needs Meitou 0.28.0 or newer."
+    ]
+  },
+  {
     "version": "0.2.0",
     "lines": [
       "Storage now reads in all nine of Kenshi's languages: the storehouse window, filters, hauling network, production hold, Rename and the settings."

@@ -57,15 +57,18 @@ public static class HaulerJobs
     }
 
     /// <summary>
-    /// Gives each of the player's selected characters the job at a storehouse, while it has fewer than <see cref="MaxHaulers"/>; one turned away
-    /// says so.
+    /// Gives each of <paramref name="selected"/> of the storehouse's faction the job at it, while it has fewer than <see cref="MaxHaulers"/>; one
+    /// turned away says so.
     /// </summary>
-    public static void Assign(World world, string storehouse)
+    public static void Assign(World world, string storehouse, IEnumerable<CharacterId> selected)
     {
+        if (world.Buildings.Find(storehouse) is not { } site) return;
+
         int count = HoldersAt(world, storehouse).Count;
-        foreach (var who in world.Player.Selection)
+        foreach (var who in selected)
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
+            if (cold.Faction != site.Owner) continue;
             if (cold.Jobs.Any(j => j.Type == Type && j.Site == storehouse)) continue;
 
             if (count >= MaxHaulers)
