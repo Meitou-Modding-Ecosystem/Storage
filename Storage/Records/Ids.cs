@@ -21,6 +21,11 @@ public static class Ids
     public const string StorehouseResearch = "2-" + FileName;
 
     /// <summary>
+    /// The storehouse's FUNCTIONALITY record: General storage as a resource storage (function 2), so machine workers fetch from it.
+    /// </summary>
+    public const string StorehouseFunction = "3-" + FileName;
+
+    /// <summary>
     /// The building the structure import made from <c>Structures/storehouse.glb</c> (block 0 of <c>Structures/ids.json</c>): the storehouse's look.
     /// </summary>
     public const string StorehouseLook = "900000-" + FileName;

@@ -60,6 +60,7 @@ public static class StorehouseRecords
     {
         if (Build(context.Data) is not { } storehouse) return;
 
+        context.Apply(Functionality(context.Data));
         context.Apply(storehouse);
         context.Apply(Research(context.Data));
         foreach (string research in StartResearch(context.Data))
@@ -124,12 +125,33 @@ public static class StorehouseRecords
         game.Find(id) is { Type: FcsRecordType.Building } building && building.GetReferences("functionality").Any(f => f.TargetStringId == GeneralStorage);
 
     /// <summary>
+    /// The game's <c>function</c> number of a resource storage (BF_RESOURCE_STORAGE): the storages machine workers fetch their inputs from. General
+    /// storage is 13 (BF_GENERAL_STORAGE), which the game fills but never fetches from.
+    /// </summary>
+    public const int ResourceStorageFunction = 2;
+
+    /// <summary>
+    /// The storehouse's FUNCTIONALITY record: General storage's (its name and fields, any item) as a resource storage, so a machine's workers fetch
+    /// its inputs from the storehouse as from an ore or food storage, and the game's own haulers and workers put things in by its filters and Put
+    /// priority (docs/storage.md "Storehouse"). Named General storage when the game has none to copy.
+    /// </summary>
+    public static FcsRecord Functionality(GameDatabase game)
+    {
+        var record = game.Find(GeneralStorage) is { } general
+            ? RecordKit.Copy(general, Ids.StorehouseFunction, general.Name)
+            : RecordKit.New(Ids.StorehouseFunction, FcsRecordType.BuildingFunctionality, "General storage");
+        record.RecordType = FcsRecordType.BuildingFunctionality;
+        record.Ints["function"] = ResourceStorageFunction;
+        return record;
+    }
+
+    /// <summary>
     /// The storehouse record copied from <paramref name="look"/>.
     /// </summary>
     static FcsRecord Storehouse(GameRecord look)
     {
         var record = RecordKit.Copy(look, Ids.Storehouse, ModText.Get("Storehouse"), "functionality", "upgrades to", "produces", "limit inventory");
-        RecordKit.Links(record, "functionality", (GeneralStorage, 0, 0));
+        RecordKit.Links(record, "functionality", (Ids.StorehouseFunction, 0, 0));
         record.Bools["has inventory"] = true;
         record.Bools["has lock"] = false;
         record.Bools["creates player town"] = true;

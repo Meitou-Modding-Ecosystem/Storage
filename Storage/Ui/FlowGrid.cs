@@ -169,24 +169,38 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// The picked card: what its node is and holds, its place in the grid's order, the links it sends, and the node's buttons.
+    /// The details panel's id: a scroll view, so a card with many links shows them all.
+    /// </summary>
+    public const string DetailsId = "storage-grid-details";
+
+    /// <summary>
+    /// The width of the details panel's lines, left of its scroll bar.
+    /// </summary>
+    const float DetailWidth = TrayWidth - 16;
+
+    /// <summary>
+    /// The picked card: what its node is and holds, its place in the grid's order, every link it sends, and the node's buttons, in a scroll view
+    /// that scrolls when they do not fit.
     /// </summary>
     void Details(UiNode body, Kit kit, StorehouseView view, float top, float height)
     {
-        var box = kit.Box(0, top, TrayWidth, height, kit.Keys.Popup);
+        body.Children.Add(kit.Box(0, top, TrayWidth, height, kit.Keys.Popup));
+        var box = Kit.Scroll(DetailsId, 0, top, TrayWidth, height);
         body.Children.Add(box);
         if (_picked is not { } site || view.Node(site) is not { } node)
         {
-            box.Children.Add(kit.Label(ModText.Get("Click a card to see it here."), 6, 4, TrayWidth - 12, 22, kit.Keys.Hint));
-            NetworkTab.Haulers(box, kit, view, 32, TrayWidth);
-            Highlights(box, kit, height - 30);
+            box.Children.Add(kit.Label(ModText.Get("Click a card to see it here."), 6, 4, DetailWidth - 12, 22, kit.Keys.Hint));
+            float under = NetworkTab.Haulers(box, kit, view, 32, DetailWidth);
+            float at = Math.Max(height - 30, under + 4);
+            Highlights(box, kit, at);
+            box.Children.Add(kit.Extent(at + 30));
             return;
         }
 
         float y = 4;
-        foreach (string line in Kit.Wrap(node.Name, TrayWidth - 12, NameLines))
+        foreach (string line in Kit.Wrap(node.Name, DetailWidth - 12, NameLines))
         {
-            box.Children.Add(kit.Label(line, node.Name, 6, y, TrayWidth - 12, 22, kit.Keys.Head));
+            box.Children.Add(kit.Label(line, node.Name, 6, y, DetailWidth - 12, 22, kit.Keys.Head));
             y += 20;
         }
 
@@ -194,19 +208,25 @@ public sealed class FlowGrid(ManageWindow window)
         foreach (var stock in node.Holds.OrderByDescending(s => s.Count).Take(2))
         {
             string name = window.Catalog?.Find(stock.Record)?.Name ?? stock.Record;
-            box.Children.Add(kit.Label($"{name} × {stock.Count}", 6, y, TrayWidth - 12, 20, kit.Keys.Hint));
+            box.Children.Add(kit.Label($"{name} × {stock.Count}", 6, y, DetailWidth - 12, 20, kit.Keys.Hint));
             y += 20;
         }
 
         int card = view.Network.CardOf(new NetworkLink(site, "", _pickedCard));
         y = Links(box, kit, view, site, card, y + 4);
-        box.Children.Add(NetworkTab.PickUpBox(kit, view, node, 6, y, TrayWidth - 12, 24, ModText.Get("Pick up loose items")));
+        box.Children.Add(NetworkTab.PickUpBox(kit, view, node, 6, y, DetailWidth - 12, 24, ModText.Get("Pick up loose items")));
         Copies(box, kit, view, site, y + 28);
         if (node.Kind != NodeKind.Storehouse)
-            box.Children.Add(kit.Button(ModText.Get("Take out of the network"), Kit.Args("n-active", site, "0"), 6, y + 56, TrayWidth - 12, 24));
+            box.Children.Add(kit.Button(ModText.Get("Take out of the network"), Kit.Args("n-active", site, "0"), 6, y + 56, DetailWidth - 12, 24));
         Highlights(box, kit, y + 84);
+        float end = y + 112;
         if (GridProblems.Of(view.Network, _nodes, site) is var problem and not GridProblem.None)
-            box.Children.Add(kit.Label(GridProblems.Describe(problem), 6, y + 112, TrayWidth - 12, 20, kit.Keys.Bad));
+        {
+            box.Children.Add(kit.Label(GridProblems.Describe(problem), 6, end, DetailWidth - 12, 20, kit.Keys.Bad));
+            end += 22;
+        }
+
+        box.Children.Add(kit.Extent(end + 4));
     }
 
     /// <summary>
@@ -214,7 +234,7 @@ public sealed class FlowGrid(ManageWindow window)
     /// </summary>
     void Highlights(UiNode box, Kit kit, float y)
     {
-        float half = (TrayWidth - 16) / 2;
+        float half = (DetailWidth - 16) / 2;
         box.Children.Add(kit.Button((_showUnlinked ? "☑ " : "☐ ") + ModText.Get("Unlinked"), Kit.Args("g-show", "unlinked"), 6, y, half, 24,
             style: _showUnlinked ? kit.Keys.TabOn : null));
         box.Children.Add(kit.Button((_showProblems ? "☑ " : "☐ ") + ModText.Get("Problems"), Kit.Args("g-show", "problems"), 10 + half, y, half, 24,
@@ -228,8 +248,8 @@ public sealed class FlowGrid(ManageWindow window)
     {
         int copies = view.Network.Nodes.GetValueOrDefault(site)?.Copies.Count ?? 0;
         bool copyPicked = _pickedCard > 0 && _pickedCard <= copies;
-        float half = (TrayWidth - 16) / 2;
-        box.Children.Add(kit.Button(ModText.Get("Add a copy"), Kit.Args("g-copy", site), 6, y, copyPicked ? half : TrayWidth - 12, 24,
+        float half = (DetailWidth - 16) / 2;
+        box.Children.Add(kit.Button(ModText.Get("Add a copy"), Kit.Args("g-copy", site), 6, y, copyPicked ? half : DetailWidth - 12, 24,
             copies < HaulingNetwork.MaxCopies));
         if (copyPicked)
             box.Children.Add(kit.Button(ModText.Get("Remove copy"), Kit.Args("g-uncopy", site, Card(_pickedCard)), 10 + half, y, half, 24));
@@ -244,26 +264,44 @@ public sealed class FlowGrid(ManageWindow window)
     /// The links the picked card sends, in its order (its step in the grid's order first), each with its move-earlier and remove buttons; the next
     /// free line's top.
     /// </summary>
-    static float Links(UiNode box, Kit kit, StorehouseView view, string site, int card, float y)
+    internal static float Links(UiNode box, Kit kit, StorehouseView view, string site, int card, float y)
     {
         var steps = GridLayout.Steps(view.Network);
         int step = steps.GetValueOrDefault((site, card));
-        box.Children.Add(kit.Label(GridLayout.StepLine(card, step, steps.Count), 6, y, TrayWidth - 12, 20, kit.Keys.Hint));
+        box.Children.Add(kit.Label(GridLayout.StepLine(card, step, steps.Count), 6, y, DetailWidth - 12, 20, kit.Keys.Hint));
         y += 22;
         var links = view.Network.Links.Where(l => l.From == site && view.Network.CardOf(l) == card).ToList();
         int index = 0;
-        foreach (var link in links.Take(3))
+        foreach (var link in links)
         {
             index++;
             string label = GridLayout.LinkRow(step, index, links.Count, view.Node(link.To)?.Name ?? ModText.Get("(gone)"));
-            box.Children.Add(kit.Label(label, 6, y, TrayWidth - 76, 22));
-            box.Children.Add(kit.Button("↑", Kit.Args("n-move", link.From, link.To, "-1", Card(link.Card)), TrayWidth - 66, y + 1, 28, 20, index > 1));
-            box.Children.Add(kit.Button("×", Kit.Args("n-unlink", link.From, link.To, Card(link.Card)), TrayWidth - 34, y + 1, 28, 20));
-            y += 24;
+            y = LinkRow(box, kit, link, label, index, y);
         }
 
         return y + 4;
     }
+
+    /// <summary>
+    /// One link of the picked card: its text over up to <see cref="LinkLines"/> lines (the whole on hover), its move-earlier and remove buttons;
+    /// the next row's top.
+    /// </summary>
+    static float LinkRow(UiNode box, Kit kit, NetworkLink link, string label, int index, float y)
+    {
+        float width = DetailWidth - 76;
+        var lines = Kit.Wrap(label, width, LinkLines);
+        for (int k = 0; k < lines.Count; k++)
+            box.Children.Add(kit.Label(lines[k], label, 6, y + k * 18, width, 20));
+
+        box.Children.Add(kit.Button("↑", Kit.Args("n-move", link.From, link.To, "-1", Card(link.Card)), DetailWidth - 66, y + 1, 28, 20, index > 1));
+        box.Children.Add(kit.Button("×", Kit.Args("n-unlink", link.From, link.To, Card(link.Card)), DetailWidth - 34, y + 1, 28, 20));
+        return y + Math.Max(24, lines.Count * 18 + 6);
+    }
+
+    /// <summary>
+    /// The most lines a link's text takes in the details panel: two, so long storage names ("Small Storage: Iron Ore") can be told apart.
+    /// </summary>
+    const int LinkLines = 2;
 
     #endregion
 
