@@ -17,7 +17,8 @@ public sealed class StorehouseRecordTests
     /// </summary>
     static GameDatabase Database()
     {
-        var general = new FcsRecord { StringId = StorehouseRecords.GeneralStorage, Flags = 0x10, Name = "General storage", RecordType = FcsRecordType.Building };
+        var general = new FcsRecord { StringId = StorehouseRecords.GeneralStorage, Flags = 0x10, Name = "General storage", RecordType = FcsRecordType.BuildingFunctionality };
+        general.Ints["function"] = 13;
         var crate = new FcsRecord { StringId = "10-test.mod", Flags = 0x10, Name = "Crate", RecordType = FcsRecordType.Building };
         crate.References["functionality"] = [new FcsReference(StorehouseRecords.GeneralStorage, 0, 0, 0)];
         crate.References["construction"] = [new FcsReference("plates", 5, 0, 0)];
@@ -43,7 +44,33 @@ public sealed class StorehouseRecordTests
         Assert.True(record.Bools["has inventory"]);
         Assert.True(record.Bools["creates player town"]);
         Assert.Equal(StorehouseRecords.Category, record.Strings["building category"]);
-        Assert.Equal(StorehouseRecords.GeneralStorage, Assert.Single(record.References["functionality"]).TargetStringId);
+        Assert.Equal(Ids.StorehouseFunction, Assert.Single(record.References["functionality"]).TargetStringId);
+    }
+
+    [Fact]
+    public void Machine_workers_fetch_from_the_storehouse_as_from_a_resource_storage()
+    {
+        var db = Database();
+        var file = new FcsFile();
+        file.Records.AddRange([StorehouseRecords.Functionality(db), StorehouseRecords.Build(db)!]);
+        db.Apply(file, Ids.FileName);
+
+        var machine = Meitou.Data.Gameplay.Construction.MachineData.From(db, db.Find(Ids.Storehouse)!)!;
+
+        Assert.Equal(StorehouseRecords.ResourceStorageFunction, machine.Function);
+        Assert.True(machine.IsStorage);
+        Assert.True(machine.IsStorageBuilding);
+        Assert.True(machine.Accepts("iron ore", FcsRecordType.Item));
+        Assert.True(machine.TakesByHand("katana", FcsRecordType.Weapon));
+    }
+
+    [Fact]
+    public void The_storehouse_function_keeps_general_storages_name_and_fields()
+    {
+        var record = StorehouseRecords.Functionality(Database());
+
+        Assert.Equal((Ids.StorehouseFunction, "General storage", FcsRecordType.BuildingFunctionality), (record.StringId, record.Name, record.RecordType));
+        Assert.Equal(StorehouseRecords.ResourceStorageFunction, record.Ints["function"]);
     }
 
     [Fact]
