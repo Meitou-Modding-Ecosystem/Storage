@@ -1,6 +1,8 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Construction;
+using Meitou.Game.Ui;
 using Meitou.Modding;
+using Storage.Filters;
 using Storage.Network;
 using Storage.Records;
 using Storage.Ui;
@@ -268,4 +270,37 @@ public sealed class InterfaceTests
         Assert.Equal("", whole.Tooltip);
         Assert.False(whole.Pickable);
     }
+    [Fact]
+    public void The_details_panel_lists_every_link_of_a_card_and_tells_long_names_apart()
+    {
+        var network = new HaulingNetwork(Fixtures.House);
+        string[] shops = ["Shop Armor Storage", "Shop Weapon Storage", "Shop Food Storage", "Shop Medical Storage", "Shop Clothing Storage"];
+        network.Place("plates", 1, 0);
+        network.SetActive("plates", true);
+        network.Link(Fixtures.House, "plates");
+        var nodes = new List<NodeView> { Fixtures.Node("plates", NodeKind.Machine, ItemSet.Everything, ItemSet.Nothing, 0) };
+        foreach (string shop in shops)
+        {
+            network.Place(shop, nodes.Count + 1, 2);
+            network.SetActive(shop, true);
+            network.Link("plates", shop);
+            nodes.Add(Fixtures.Node(shop, NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 10));
+        }
+
+        var view = new StorehouseView(Fixtures.House, "Barn", new StorehouseFilter(), network, nodes, [], [], 0);
+        var box = Storage.Ui.Kit.Scroll(FlowGrid.DetailsId, 0, 0, 240, 200);
+        float end = FlowGrid.Links(box, TestKit(), view, "plates", 0, 0);
+
+        var labels = box.Children.Where(c => c.Kind == UiNodeKind.Label).ToList();
+        foreach (string shop in shops)
+            Assert.Contains(labels, l => l.Tooltip.EndsWith(shop, StringComparison.Ordinal) || l.Text.EndsWith(shop, StringComparison.Ordinal));
+        Assert.Contains(labels, l => l.Text.StartsWith("Step ", StringComparison.Ordinal));
+        Assert.Contains(labels, l => System.Text.RegularExpressions.Regex.IsMatch(l.Text, @"^\d+\.5 → "));
+        Assert.Equal(shops.Length, box.Children.Count(c => c.Text == "×"));
+        Assert.True(end > 200, "five long rows overflow a 200-high panel, so it must scroll");
+        Assert.Contains(labels, l => l.Text.Contains("Weapon", StringComparison.Ordinal));
+    }
+
+    static Storage.Ui.Kit TestKit() => new(new Storage.Ui.WindowKeys("w", "t", "h", "x", "i", "b", "bt", "tb", "to", "r", "ro", "f", "c", "co", "ce",
+        "cn", "wi", "p", "pl", "cb", "cw", "cl", "a"));
 }

@@ -49,7 +49,8 @@ sale). Only the storehouse is in the network at first; a node joins when it is d
 it, or when its Pick up box is ticked.
 
 - A link leaves from one card of its source (its own or a copy) and moves what the source holds now and the target takes now. A card's links
-  run in their order (↑ in the card's details moves one earlier), the first with room first.
+  run in their order (↑ in the card's details moves one earlier), the first with room first. The details box lists every link (a long target name
+  takes two lines, the whole name on hover) and scrolls when they do not fit.
 - **Grid order:** haulers work the grid like a page, top row first, left to right, then the next row down, one step per card that sends
   something or whose node picks up loose items (its own card, linked or not), and after the last start again at the top (`HaulingNetwork.SendingOrder`, `Cursor`: the card last served, set when a hauler picks
   up). So to share a storage's goods between places in turn (A, B, C...), copy its card and link each copy to a different place: each copy is a
