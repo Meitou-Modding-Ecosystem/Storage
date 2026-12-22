@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.2",
+    "lines": [
+      "Workers at machines now fetch what they need from the storehouse (raw iron for a refinery, stone for a processor), with no network link: it works as a resource storage."
+    ]
+  },
+  {
     "version": "0.2.1",
     "lines": [
       "Multiplayer: every player can build and run their own storehouses, hauling networks and production holds, and joined players see and change them in the windows.",
