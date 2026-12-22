@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.3",
+    "lines": [
+      "The flow grid's details box lists every link of a card, not only the first three, shows long storage names on two lines and scrolls when it is full."
+    ]
+  },
+  {
     "version": "0.2.2",
     "lines": [
       "Workers at machines now fetch what they need from the storehouse (raw iron for a refinery, stone for a processor), with no network link: it works as a resource storage."
