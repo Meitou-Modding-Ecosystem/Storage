@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.7",
+    "lines": [
+      "Multiplayer: the host no longer breaks on a storage filter change from a joined player whose game sends a filter kind it does not know."
+    ]
+  },
+  {
     "version": "0.2.6",
     "lines": [
       "A hauler keeps its trip when you move or remove other jobs in its list, and no longer works one storehouse's job as if it were another's."
