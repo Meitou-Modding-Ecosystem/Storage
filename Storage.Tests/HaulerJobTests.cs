@@ -115,6 +115,26 @@ public sealed class LeftoverTests
 }
 
 /// <summary>
+/// An errand's stops follow what its hauler picked up (docs/storage.md "Haulers").
+/// </summary>
+public sealed class ErrandTests
+{
+    [Fact]
+    public void A_pick_up_short_of_the_plan_drops_the_stops_of_targets_left_with_nothing()
+    {
+        var place = new PickPlace(PickKind.Node, "tank", 0, Vector3.Zero);
+        var trip = new Trip(place, "water", FcsRecordType.Item, 20, [new Drop("tower", 10), new Drop("well", 10)], 0);
+        var errand = new Errand(0, House, trip);
+        errand.Stops.Enqueue(new Stop(new Vector3(100, 0, 0), (_, _) => true, "tower"));
+        errand.Stops.Enqueue(new Stop(new Vector3(200, 0, 0), (_, _) => true, "well"));
+
+        errand.Trip = trip.Cut(6);
+
+        Assert.Equal(["tower"], errand.Stops.Select(s => s.Target));
+    }
+}
+
+/// <summary>
 /// What the haulers carry for their job survives a save (docs/storage.md "Save").
 /// </summary>
 public sealed class CarriedSaveTests
