@@ -55,7 +55,7 @@ public sealed class StorehouseFilter
     /// </summary>
     public void Put(FilterScope scope, string key, StoragePriority? level, ItemCatalog catalog)
     {
-        if (level is { } set && !Enum.IsDefined(set)) return;
+        if (!Enum.IsDefined(scope) || level is { } set && !Enum.IsDefined(set)) return;
 
         if (scope != FilterScope.Item) ClearBelow(scope, key, catalog);
         if (level is { } value) _levels[(int)scope][key] = value;
