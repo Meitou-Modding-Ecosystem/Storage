@@ -326,11 +326,19 @@ public sealed class HaulingNetwork(string storehouse)
     {
         if (!_nodes.TryGetValue(site, out var node) || card <= 0 || card > node.Copies.Count) return;
 
-        // The copy's links go with it; the later copies' links follow their cards down one.
+        // The copy's links and turn go with it; the later copies' links and turns follow their cards down one.
         node.Copies.RemoveAt(card - 1);
         _links.RemoveAll(l => l.From == site && l.Card == card);
         for (int i = 0; i < _links.Count; i++)
             if (_links[i].From == site && _links[i].Card > card) _links[i] = _links[i] with { Card = _links[i].Card - 1 };
+
+        _turns.Remove(TurnKey(site, card));
+        for (int later = card + 1; later <= node.Copies.Count + 1; later++)
+        {
+            if (!_turns.Remove(TurnKey(site, later), out var target)) continue;
+
+            _turns[TurnKey(site, later - 1)] = target;
+        }
     }
 
     /// <summary>
@@ -339,13 +347,20 @@ public sealed class HaulingNetwork(string storehouse)
     static (int Column, int Row) Clamp(int column, int row) => (Math.Clamp(column, 0, GridColumns - 1), Math.Clamp(row, 0, MaxRows - 1));
 
     /// <summary>
-    /// Forgets nodes gone from the world (dismantled, destroyed): their settings and their links.
+    /// Forgets nodes gone from the world (dismantled, destroyed): their settings, their links and the turns of their cards or to them.
     /// </summary>
     public void Forget(IReadOnlySet<string> present)
     {
         foreach (string site in _nodes.Keys.Where(s => s != Storehouse && !present.Contains(s)).ToList()) _nodes.Remove(site);
         _links.RemoveAll(l => !present.Contains(l.From) || !present.Contains(l.To));
+        foreach (var (key, target) in _turns.ToList())
+            if (!present.Contains(TurnSource(key)) || !present.Contains(target)) _turns.Remove(key);
     }
+
+    /// <summary>
+    /// The node of a card key (<see cref="TurnKey"/>).
+    /// </summary>
+    static string TurnSource(string key) => key[..Math.Max(0, key.LastIndexOf('\n'))];
 
     /// <summary>
     /// Adds a read link as it is (a loaded save's).

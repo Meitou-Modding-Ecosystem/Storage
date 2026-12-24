@@ -56,6 +56,38 @@ public sealed class NetworkTests
     }
 
     [Fact]
+    public void Removing_a_copy_drops_its_turn_and_moves_the_later_copies_turns_down()
+    {
+        var network = new HaulingNetwork(House);
+        network.AddCopy("a", 1, 1);
+        network.AddCopy("a", 2, 2);
+        network.Link("a", "y", 1);
+        network.Link("a", "z", 2);
+        network.Link("a", "w", 2);
+        network.Delivered("a", 1, "y");
+        network.Delivered("a", 2, "z");
+
+        network.RemoveCopy("a", 1);
+
+        Assert.Equal("z", network.LastTarget("a", 1));
+        Assert.Null(network.LastTarget("a", 2));
+    }
+
+    [Fact]
+    public void Forget_drops_the_turns_of_cards_of_nodes_no_longer_in_range()
+    {
+        var network = new HaulingNetwork(House);
+        network.Link("a", "b");
+        network.Link("c", House);
+        network.Delivered("a", 0, "b");
+        network.Delivered("c", 0, House);
+
+        network.Forget(new HashSet<string> { House, "c" });
+
+        Assert.Equal([HaulingNetwork.TurnKey("c", 0)], network.Turns.Keys);
+    }
+
+    [Fact]
     public void The_grid_is_worked_by_rows_then_columns_card_by_card()
     {
         var network = new HaulingNetwork(House);
