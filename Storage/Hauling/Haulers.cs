@@ -23,9 +23,9 @@ public sealed record Stop(Vector3 Point, Func<World, int, bool> Done, string? Ta
 public sealed class Errand(int job, string storehouse, Trip trip)
 {
     /// <summary>
-    /// The job's index in the character's job list.
+    /// The job's index in the character's job list, kept in step with the list as the player reorders or shortens it (<see cref="Haulers"/>).
     /// </summary>
-    public int Job { get; } = job;
+    public int Job { get; set; } = job;
 
     /// <summary>
     /// The storehouse the job is at.
@@ -160,7 +160,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     public DecisionCheck CanRun(World world, int slot, int k)
     {
         if (JobAt(world, slot, k) is not { Site: { } storehouse } job || job.Type != HaulerJobs.Type) return DecisionCheck.No(null);
-        if (_errands.TryGetValue(world.Characters.IdOf(slot), out var errand) && errand.Job == k) return DecisionCheck.Runs;
+        if (_errands.TryGetValue(world.Characters.IdOf(slot), out var errand) && JobOf(world, slot, errand) == k) return DecisionCheck.Runs;
 
         return Next(world, slot, storehouse) is not null ? DecisionCheck.Run : DecisionCheck.No(null);
     }
@@ -171,8 +171,9 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     public void Start(World world, int slot, int k)
     {
         var who = world.Characters.IdOf(slot);
-        if (_errands.TryGetValue(who, out var current) && current.Job == k)
+        if (_errands.TryGetValue(who, out var current) && JobOf(world, slot, current) == k)
         {
+            current.Job = k;
             Resume(world, slot, current);
             return;
         }
@@ -191,7 +192,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     public void Stop(World world, int slot, int k)
     {
         var who = world.Characters.IdOf(slot);
-        if (!_errands.TryGetValue(who, out var errand) || errand.Job != k) return;
+        if (!_errands.TryGetValue(who, out var errand) || JobOf(world, slot, errand) != k) return;
 
         _errands.Remove(who);
         TaskStart.Stand(world.Characters, slot);
@@ -315,12 +316,13 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         Tidy(world);
         foreach (var (who, errand) in _errands.ToList())
         {
-            if (!world.Characters.TryResolveNext(who, out int slot) || !OnRow(world, slot))
+            if (!world.Characters.TryResolveNext(who, out int slot) || !OnRow(world, slot) || JobOf(world, slot, errand) < 0)
             {
                 _errands.Remove(who);
                 continue;
             }
 
+            errand.Job = JobOf(world, slot, errand);
             StepOne(world, slot, who, errand);
         }
     }
@@ -562,6 +564,13 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     /// </summary>
     static PermaJob? JobAt(World world, int slot, int k) =>
         world.Characters.Cold(slot)?.Jobs is { } jobs && (uint)k < (uint)jobs.Count ? jobs[k] : null;
+
+    /// <summary>
+    /// The index of the job an errand serves now: the running job's while the hauler is on its row, which the game keeps pointing at its job when
+    /// the player moves or removes jobs in the list (-1 once its job left the list); else the index it was started with.
+    /// </summary>
+    static int JobOf(World world, int slot, Errand errand) =>
+        world.Characters.Cold(slot)?.Running is { Source: TaskSource.Job, Implicit: false } run && run.Row == HaulerJobs.Type ? run.Job : errand.Job;
 
     /// <summary>
     /// Whether the character's last start was the hauler row's, from a job.

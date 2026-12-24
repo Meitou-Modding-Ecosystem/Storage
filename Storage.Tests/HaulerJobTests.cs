@@ -1,7 +1,11 @@
 using System.Numerics;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Ai;
+using Meitou.Simulation;
+using Meitou.Simulation.Ai;
+using Meitou.Simulation.Movement;
 using Meitou.Simulation.Production;
+using Storage.Filters;
 using Storage.Hauling;
 using Storage.Network;
 using static Storage.Tests.Fixtures;
@@ -150,5 +154,83 @@ public sealed class CarriedSaveTests
         Assert.Single(StorageSave.Read(stream, out var read));
 
         Assert.Equal(carried, read);
+    }
+}
+
+/// <summary>
+/// A hauler's errand follows its job when the player reorders or removes jobs in the list (docs/storage.md "Haulers").
+/// </summary>
+public sealed class ErrandJobIndexTests
+{
+    [Fact]
+    public void An_errand_follows_its_job_when_an_earlier_job_is_removed()
+    {
+        var (world, slot, haulers) = Hauler(new PermaJob(TaskType.OperateMachinery, "still"), new PermaJob(HaulerJobs.Type, House));
+        var cold = Started(world, slot, haulers, 1);
+
+        // as the game's Remove job does: the list shrinks and the running job's index follows
+        cold.Jobs.RemoveAt(0);
+        cold.Running = cold.Running! with { Job = 0 };
+
+        Assert.True(haulers.CanRun(world, slot, 0).Running);
+        haulers.Stop(world, slot, 1);
+        Assert.Equal(1, haulers.Busy);
+        haulers.Stop(world, slot, 0);
+        Assert.Equal(0, haulers.Busy);
+    }
+
+    [Fact]
+    public void A_moved_job_is_not_taken_for_the_errand_of_the_job_it_moved_past()
+    {
+        var (world, slot, haulers) = Hauler(new PermaJob(HaulerJobs.Type, House), new PermaJob(HaulerJobs.Type, "other"));
+        var cold = Started(world, slot, haulers, 0);
+
+        // as the game's Move job does: the second job goes first and the running job's index follows its job
+        (cold.Jobs[0], cold.Jobs[1]) = (cold.Jobs[1], cold.Jobs[0]);
+        cold.Running = cold.Running! with { Job = 1 };
+
+        Assert.False(haulers.CanRun(world, slot, 0).Running);
+        Assert.True(haulers.CanRun(world, slot, 1).Running);
+    }
+
+    /// <summary>
+    /// Starts job <paramref name="k"/>'s errand, with the hauler on its row from that job as the game's start leaves it; its cold part.
+    /// </summary>
+    static CharacterCold Started(World world, int slot, Haulers haulers, int k)
+    {
+        haulers.Start(world, slot, k);
+        Assert.Equal(1, haulers.Busy);
+        var cold = world.Characters.Cold(slot)!;
+        cold.Running = new RunningTask(CharacterTask.GoTo, HaulerJobs.Type, TaskSource.Job, k, CharacterId.None, null, 0);
+        return cold;
+    }
+
+    /// <summary>
+    /// A world with one character holding <paramref name="jobs"/>, and the haulers with a crate of plates linked to a storage for any storehouse.
+    /// </summary>
+    static (World World, int Slot, Haulers Haulers) Hauler(params PermaJob[] jobs)
+    {
+        var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        var who = world.Characters.Spawn(new CharacterHot { Position = Vector3.Zero, Health = 100 }, new CharacterCold { Name = "H", Inventory = new Meitou.Simulation.Items.Inventory() }, 0);
+        world.Characters.Cold(who.Slot)!.Jobs.AddRange(jobs);
+        var haulers = new Haulers((_, house) => Input(house), (_, _) => { });
+        return (world, who.Slot, haulers);
+    }
+
+    /// <summary>
+    /// A plan's input for a storehouse: a crate of plates linked to a storage with room.
+    /// </summary>
+    static PlanInput Input(string house)
+    {
+        var network = new HaulingNetwork(house);
+        network.SetActive("crate", true);
+        network.SetActive("a", true);
+        network.Place("crate", 0, 0);
+        network.Link("crate", "a");
+        var crate = Node("crate", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 0, ("plate", 50));
+        var a = Node("a", NodeKind.Storage, ItemSet.Everything, ItemSet.Everything, 50);
+        var storehouse = Node(house, NodeKind.Storehouse, ItemSet.Everything, ItemSet.Everything, 100);
+        return new PlanInput(network, new[] { storehouse, crate, a }.ToDictionary(n => n.Site), new(), Catalog,
+            new Dictionary<(string, string), int>(), []);
     }
 }
