@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.5",
+    "lines": [
+      "Removing a copy of a card on the flow grid keeps the later copies feeding their targets in turn, and dismantled buildings leave nothing behind in the save."
+    ]
+  },
+  {
     "version": "0.2.4",
     "lines": [
       "A hauler who finds fewer goods than planned no longer walks on to the buildings it had nothing left for."
