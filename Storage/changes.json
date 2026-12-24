@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.6",
+    "lines": [
+      "A hauler keeps its trip when you move or remove other jobs in its list, and no longer works one storehouse's job as if it were another's."
+    ]
+  },
+  {
     "version": "0.2.5",
     "lines": [
       "Removing a copy of a card on the flow grid keeps the later copies feeding their targets in turn, and dismantled buildings leave nothing behind in the save."
