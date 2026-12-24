@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.4",
+    "lines": [
+      "A hauler who finds fewer goods than planned no longer walks on to the buildings it had nothing left for."
+    ]
+  },
+  {
     "version": "0.2.3",
     "lines": [
       "The flow grid's details box lists every link of a card, not only the first three, shows long storage names on two lines and scrolls when it is full."
