@@ -96,4 +96,16 @@ public sealed class FilterTests
         Assert.Equal(StoragePriority.Forbidden, FilterLevels.Toggle(StoragePriority.High));
         Assert.Equal(StoragePriority.Normal, FilterLevels.Toggle(StoragePriority.Forbidden));
     }
+
+    [Theory]
+    [InlineData(3, StoragePriority.High)]
+    [InlineData(255, null)]
+    public void A_setting_on_an_unknown_scope_is_ignored(int scope, StoragePriority? level)
+    {
+        var filter = new StorehouseFilter();
+
+        filter.Put((FilterScope)scope, "plate", level, Catalog);
+
+        Assert.Empty(filter.Entries());
+    }
 }

@@ -107,7 +107,8 @@ nearest the hauler that takes it, else into the nearest storage or machine in ra
    the hauler, then the node nearest the item.
 
 A trip carries at most 20 units and what the hauler has room for. Storage items move as they are (quality and wear kept); a machine output is
-made into items as the game's haulers make it.
+made into items as the game's haulers make it. A hauler who finds fewer units than planned delivers them in the trip's target order and skips
+the targets left with none.
 
 ## Network inventory
 
