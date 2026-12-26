@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.9",
+    "lines": [
+      "Storage now speaks Ukrainian, the language Meitou adds to Kenshi's nine."
+    ]
+  },
+  {
     "version": "0.2.8",
     "lines": [
       "The storehouse, Rename and Production Hold windows take your clicks over the buttons of the HUD under them, and are drawn over the game's own windows."
