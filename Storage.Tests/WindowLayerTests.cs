@@ -1,6 +1,7 @@
 using Meitou.Data.Ui;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Construction;
 using Storage.Ui;
 
 namespace Storage.Tests;
