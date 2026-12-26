@@ -1,3 +1,4 @@
+using Meitou.Data.Ui;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 using Storage.Ui;
