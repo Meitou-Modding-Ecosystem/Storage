@@ -207,7 +207,7 @@ public sealed class ManageWindow
 
         var kit = new Kit(_keys);
         var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
-        var window = new UiNode("storage-window") { Placement = placement, Style = _keys.Window };
+        var window = new UiNode("storage-window") { Placement = placement, Style = _keys.Window, Layer = UiOverlayLayer.Popup };
         var view = system.Views.GetValueOrDefault(_storehouse);
         Header(window, kit, view);
         Body(window, kit, view);

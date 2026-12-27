@@ -138,7 +138,7 @@ public sealed class RenameWindow
     /// <summary>
     /// Opens the window on <paramref name="site"/>.
     /// </summary>
-    void Open(BuildingSnapshot site, UiBuildingContext panel)
+    internal void Open(BuildingSnapshot site, UiBuildingContext panel)
     {
         _open = (site.Id, panel);
         _text = Current(site);
@@ -178,7 +178,7 @@ public sealed class RenameWindow
     {
         if (!IsOpen) return new UiNode("rename") { Visible = false };
 
-        var root = new UiNode("rename") { Pickable = false };
+        var root = new UiNode("rename") { Pickable = false, Layer = UiOverlayLayer.Popup };
         root.Children.Add(new UiNode("rename-backdrop", UiNodeKind.Button) { Style = _dim, Action = _cancel });
         var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
         var panel = new UiNode("rename-panel") { Placement = placement, Style = _panel };
