@@ -183,7 +183,7 @@ public sealed class HoldWindow(Func<HoldsView?> holds, Func<bool> hooked)
     /// <summary>
     /// Opens the window on <paramref name="site"/> with its current settings.
     /// </summary>
-    void Open(string site, UiBuildingContext panel)
+    internal void Open(string site, UiBuildingContext panel)
     {
         var rule = holds()?.Of(site);
         _open = (site, panel);
@@ -222,7 +222,7 @@ public sealed class HoldWindow(Func<HoldsView?> holds, Func<bool> hooked)
     {
         if (!IsOpen) return new UiNode("hold") { Visible = false };
 
-        var root = new UiNode("hold") { Pickable = false };
+        var root = new UiNode("hold") { Pickable = false, Layer = UiOverlayLayer.Popup };
         root.Children.Add(new UiNode("hold-backdrop", UiNodeKind.Button) { Style = _dim, Action = _cancel });
         var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
         var panel = new UiNode("hold-panel") { Placement = placement, Style = _panel };
