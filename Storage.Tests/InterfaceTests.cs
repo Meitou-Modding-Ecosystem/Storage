@@ -258,7 +258,7 @@ public sealed class InterfaceTests
     public void A_cut_label_shows_the_whole_text_as_its_tooltip()
     {
         var keys = new Storage.Ui.WindowKeys("w", "t", "h", "x", "i", "b", "bt", "tb", "to", "r", "ro", "f", "c", "co", "ce", "cn", "wi", "p", "pl",
-            "cb", "cw", "cl", "a");
+            "cb", "cw", "cl", "cd", "d", "a");
         var kit = new Storage.Ui.Kit(keys);
 
         var cut = kit.Label("Medium Storage: Building Material", 0, 0, 100, 20);
@@ -302,5 +302,5 @@ public sealed class InterfaceTests
     }
 
     static Storage.Ui.Kit TestKit() => new(new Storage.Ui.WindowKeys("w", "t", "h", "x", "i", "b", "bt", "tb", "to", "r", "ro", "f", "c", "co", "ce",
-        "cn", "wi", "p", "pl", "cb", "cw", "cl", "a"));
+        "cn", "wi", "p", "pl", "cb", "cw", "cl", "cd", "d", "a"));
 }
