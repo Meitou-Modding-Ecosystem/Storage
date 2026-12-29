@@ -1,0 +1,51 @@
+# Checks this repository's Nexus Mods setup without uploading anything (GutenStructure docs/nexus-mods.md): the repository variables
+# NEXUS_FILE_ID and NEXUS_MOD_ID, that the mod and the file exist on Nexus, and NEXUS_API_KEY in the nexus-mods environment. Run it from the
+# Actions tab. The key job runs only where the environment's deployment rules allow the branch it runs on (release, or a <slug>-v* tag).
+name: Check Nexus setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository variables and the Nexus mod and file
+        env:
+          FILE_ID: ${{ vars.NEXUS_FILE_ID }}
+          MOD_ID: ${{ vars.NEXUS_MOD_ID }}
+        run: |
+          set -u
+          bad=0
+          if [ -z "$FILE_ID" ]; then echo "::error::Repository variable NEXUS_FILE_ID is not set: releases skip the Nexus upload."; bad=1
+          else echo "NEXUS_FILE_ID = $FILE_ID"; fi
+          if [ -z "$MOD_ID" ]; then echo "::warning::Repository variable NEXUS_MOD_ID is not set: uploads go without a changelog."
+          else
+            echo "NEXUS_MOD_ID = $MOD_ID"
+            page=$(curl -fsSL "https://www.nexusmods.com/kenshi/mods/$MOD_ID?tab=files" || true)
+            if [ -z "$page" ]; then echo "::warning::Could not read the Nexus page of mod $MOD_ID."
+            else
+              title=$(printf '%s' "$page" | grep -o '<title>[^<]*' | head -1 | sed 's/<title>//')
+              echo "Nexus mod $MOD_ID: $title"
+              if [ -n "$FILE_ID" ] && ! printf '%s' "$page" | grep -q "$FILE_ID"; then
+                echo "::warning::File $FILE_ID does not appear on mod $MOD_ID's Files tab: check NEXUS_FILE_ID."
+              fi
+            fi
+          fi
+          exit $bad
+
+  key:
+    runs-on: ubuntu-latest
+    environment: nexus-mods
+    steps:
+      - name: API key
+        env:
+          KEY: ${{ secrets.NEXUS_API_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::NEXUS_API_KEY is not set in the nexus-mods environment."; exit 1; fi
+          user=$(curl -fsS -H "apikey: $KEY" https://api.nexusmods.com/v1/users/validate.json | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("name",""))') \
+            || { echo "::error::Nexus refused NEXUS_API_KEY."; exit 1; }
+          echo "NEXUS_API_KEY is valid (Nexus account: $user)."
