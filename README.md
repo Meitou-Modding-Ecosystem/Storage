@@ -7,6 +7,8 @@ GPL-3.0-or-later. What it does and how: [docs/storage.md](docs/storage.md).
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
 - Setting up the repos on your machine: [docs/local-development.md](docs/local-development.md).
 - Instructing agents on a change that spans repos: [docs/agents-across-repos.md](docs/agents-across-repos.md).
+- Publishing each release to Nexus Mods too (optional, with the author's own key):
+  [GutenStructure docs/nexus-mods.md](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/nexus-mods.md).
 - Agent rules for the engine pin, versions, CI and releases: [CLAUDE.md](CLAUDE.md) (same as `AGENTS.md`); step-by-step procedures:
   `.claude/skills/meitou-engine-release`.
 - Checking a built mod against the newest Meitou release (CI does it on every PR): [docs/refcheck.md](docs/refcheck.md).
