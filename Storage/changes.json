@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.10",
+    "lines": [
+      "The hauling network's grid has a search box: the list of storages and machines shows only what matches, and cards on the grid that don't match are greyed out."
+    ]
+  },
+  {
     "version": "0.2.9",
     "lines": [
       "Storage now speaks Ukrainian, the language Meitou adds to Kenshi's nine."

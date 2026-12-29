@@ -28,6 +28,7 @@ Each wire is a standing order that your haulers keep working for as long as ther
 [*]A wire tells haulers to carry what the first card holds to the second, if the second takes it. Wires pull from any storage and can feed a machine its own product, so a line of wells can pass water along to a water tower.
 [*]Haulers work the grid like a page: top row first, left to right. Each card is one step, and every wire gets its turn.
 [*]Order toggle: work the whole grid in turn, or always start from the top left.
+[*]Search box over the list: shows only the storages and machines that match by name or item, and greys out the cards on the grid that don't.
 [*]Add copies of a card (up to 8) to send one storage's goods to several places in turn, or let many farms each feed one granary.
 [*]Pick up loose items: tick a card and haulers bring it loose items from the ground that it takes.
 [*]Highlights for unlinked cards and problems: full storages in red, idle senders in amber, and a note on the card saying what's wrong.

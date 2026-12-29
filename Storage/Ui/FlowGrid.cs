@@ -8,7 +8,8 @@ namespace Storage.Ui;
 /// <summary>
 /// The hauling network's flow grid (docs/storage.md "Flow grid"): the network's nodes as cards on a grid with a wire for each link, in any
 /// direction. Drag a card to move it, drag from a card's ▸ port onto another card to link them from that card, and drag a node from the tray
-/// onto the grid to put it in the network; a click on a card shows it under the tray, where Add a copy puts another card of the same node on the grid (a link's
+/// onto the grid to put it in the network (the search over the tray lists only the nodes it matches and greys out the cards it does not); a click
+/// on a card shows it under the tray, where Add a copy puts another card of the same node on the grid (a link's
 /// wire joins the closest cards of its two nodes).
 /// </summary>
 public sealed class FlowGrid(ManageWindow window)
@@ -37,9 +38,20 @@ public sealed class FlowGrid(ManageWindow window)
     const float UnderlineHeight = 3;
 
     /// <summary>
-    /// The scroll views' ids.
+    /// The scroll views' ids, and the search box's.
     /// </summary>
-    const string CanvasId = "storage-grid-canvas", TrayId = "storage-grid-tray";
+    const string CanvasId = "storage-grid-canvas", TrayId = "storage-grid-tray", SearchId = "storage-grid-search";
+
+    /// <summary>
+    /// The search box's height, pixels.
+    /// </summary>
+    const float SearchHeight = 26;
+
+    /// <summary>
+    /// The search text (<see cref="GridSearch"/>): the tray lists only the nodes it matches and the grid greys out the cards it does not. Host
+    /// thread, as is everything below.
+    /// </summary>
+    string _search = "";
 
     /// <summary>
     /// What is being dragged: a card to move, a port to link from, or a tray node to add. Host thread, as is everything below.
@@ -151,22 +163,46 @@ public sealed class FlowGrid(ManageWindow window)
     #region Tray and details
 
     /// <summary>
-    /// The nodes in range outside the network, to drag onto the grid, and the picked node's details under them.
+    /// The search box, the nodes in range outside the network that it matches, to drag onto the grid, and the picked node's details under them.
     /// </summary>
     void Tray(UiNode body, Kit kit, StorehouseView view, float top, float height)
     {
         float trayHeight = height * 0.5f;
         body.Children.Add(kit.Label(ModText.Get("Drag onto the grid to add:"), 0, top, TrayWidth, 22, kit.Keys.Head));
-        var tray = Kit.Scroll(TrayId, 0, top + 24, TrayWidth, trayHeight - 24);
-        var outside = view.Nodes.Where(n => !view.Network.IsActive(n.Site)).OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        body.Children.Add(kit.Label(ModText.Get("Search"), 0, top + 24, 56, SearchHeight, kit.Keys.Head));
+        body.Children.Add(kit.TextBox(SearchId, _search, Kit.Args("g-search"), 60, top + 24, TrayWidth - 60, SearchHeight, field: true));
+        float listTop = top + 24 + SearchHeight + 4;
+        var tray = Kit.Scroll(TrayId, 0, listTop, TrayWidth, top + trayHeight - listTop);
+        bool anyOutside = view.Nodes.Any(n => !view.Network.IsActive(n.Site));
+        var outside = TrayNodes(view, _search, ItemName);
         for (int i = 0; i < outside.Count; i++)
             tray.Children.Add(Draggable(kit, $"storage-grid-tray-{i}", outside[i].Name, Kit.Args("g-add", outside[i].Site), 0, i * 28, TrayWidth - 18, 24,
                 kit.Keys.Row));
 
-        if (outside.Count == 0) tray.Children.Add(kit.Label(ModText.Get("Everything in range is in."), 0, 0, TrayWidth - 18, 22, kit.Keys.Hint));
+        if (outside.Count == 0)
+        {
+            string empty = anyOutside ? ModText.Get("Nothing in range matches.") : ModText.Get("Everything in range is in.");
+            tray.Children.Add(kit.Label(empty, 0, 0, TrayWidth - 18, 22, kit.Keys.Hint));
+        }
+
         body.Children.Add(tray);
         Details(body, kit, view, top + trayHeight + 6, height - trayHeight - 6);
     }
+
+    /// <summary>
+    /// The tray's nodes: those in range outside the network that <paramref name="search"/> matches, by name.
+    /// </summary>
+    internal static List<NodeView> TrayNodes(StorehouseView view, string search, Func<string, string?> itemName) =>
+    [
+        .. view.Nodes
+            .Where(n => !view.Network.IsActive(n.Site) && GridSearch.Matches(n, search, itemName))
+            .OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase),
+    ];
+
+    /// <summary>
+    /// A record's shown name from the item catalogue; null while it is unknown.
+    /// </summary>
+    string? ItemName(string record) => window.Catalog?.Find(record)?.Name;
 
     /// <summary>
     /// The details panel's id: a scroll view, so a card with many links shows them all.
@@ -377,20 +413,21 @@ public sealed class FlowGrid(ManageWindow window)
     }
 
     /// <summary>
-    /// A node's card (its own, or a copy: Copy 1, Copy 2...): its name and kind, lit while its node is picked or while a link drag is over it, with
-    /// its ▸ port on its right.
+    /// A node's card (its own, or a copy: Copy 1, Copy 2...): its name and kind, lit while its node is picked or while a link drag is over it, greyed
+    /// out while the search does not match it, with its ▸ port on its right.
     /// </summary>
     UiNode Card(Kit kit, StorehouseView view, NodeView node, GridCard at)
     {
         string id = $"storage-grid-card-{_cardAt.Count}";
         _cardAt[id] = at;
         bool lit = node.Site == _picked || _drag.Kind == DragKind.Link && _over == id;
+        bool dim = !lit && !GridSearch.Matches(node, _search, ItemName);
         float width = CellWidth - InsetX * 2, height = CellHeight - Inset * 2;
         string argument = Kit.Args("g-card", node.Site, Card(at.Card));
-        var card = Draggable(kit, id, "", argument, at.Column * CellWidth + InsetX, at.Row * CellHeight + Inset, width, height,
-            lit ? kit.Keys.CardOn : Highlight(kit, view, node.Site));
-        card.Children.Add(kit.Label(node.Name, 3, 1, width - PortWidth - 4, 20));
-        card.Children.Add(kit.Label(GridLayout.CardLine(at.Card, Kind(node)), 3, 20, width - PortWidth - 4, 18, kit.Keys.Hint));
+        string style = lit ? kit.Keys.CardOn : dim ? kit.Keys.CardDim : Highlight(kit, view, node.Site);
+        var card = Draggable(kit, id, "", argument, at.Column * CellWidth + InsetX, at.Row * CellHeight + Inset, width, height, style);
+        card.Children.Add(kit.Label(node.Name, 3, 1, width - PortWidth - 4, 20, dim ? kit.Keys.Dim : null));
+        card.Children.Add(kit.Label(GridLayout.CardLine(at.Card, Kind(node)), 3, 20, width - PortWidth - 4, 18, dim ? kit.Keys.Dim : kit.Keys.Hint));
         if (!node.Gives.Equals(ItemSet.Nothing))
         {
             string port = $"storage-grid-port-{_cardAt.Count}";
@@ -463,6 +500,13 @@ public sealed class FlowGrid(ManageWindow window)
     public bool Handle(string[] parts, UiActionContext action, StorehouseView view)
     {
         if (parts[0] == "g-copy") return AddCopy(view, parts[1]);
+        if (parts[0] == "g-search")
+        {
+            _search = action.Text;
+            window.ScrollTop(TrayId);
+            return true;
+        }
+
         if (parts[0] == "g-show")
         {
             if (parts[1] == "unlinked") _showUnlinked = !_showUnlinked;
