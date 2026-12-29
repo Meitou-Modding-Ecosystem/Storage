@@ -1,5 +1,7 @@
 [h1]Storage[/h1]
-A salvaged-metal storehouse that keeps your outpost's goods moving. Build it, assign up to three haulers, and draw the routes your goods take on a simple drag-and-drop grid.
+Wire your outpost together and let it run itself. Storage adds a storehouse with a flow grid: every storage and machine in range is a card, and you drag a wire from one card to another to say where goods go. Assign up to three haulers and they work the grid like a page, top row first, left to right, carrying whatever the first card holds to the second whenever it has room.
+
+Each wire is a standing order that your haulers keep working for as long as there is something to carry. Wire your farms to a granary, the granary to your stoves, and the stoves back to the storehouse, and food flows from field to plate with no micromanagement. Copy a card to split one source between several targets in turn, or let a line of wells pass water along to a water tower. Wires pull from any storage and can feed a machine its own product, so you can build chains the game's own haulers never would. Red and amber highlights show where a chain is full or stuck, so you can fix it at a glance.
 
 [b]Requires Meitou (MeitouClient).[/b] This is a Meitou code mod and does not run on the original Kenshi executable.
 
