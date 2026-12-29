@@ -1,6 +1,6 @@
 # Checks this repository's Nexus Mods setup without uploading anything (GutenStructure docs/nexus-mods.md): the repository variables
-# NEXUS_FILE_ID and NEXUS_MOD_ID, and NEXUS_API_KEY in the nexus-mods environment, checked against the Nexus API. Run it from the Actions tab
-# on the release branch: the environment's deployment rules keep its key from other branches.
+# NEXUS_FILE_ID and NEXUS_MOD_ID, and NEXUS_API_KEY in the nexus-mods environment, checked against the Nexus API. Run it from the Actions tab.
+# The key is checked only from the release branch (Use workflow from: release): the environment's deployment rules keep it from others.
 name: Check Nexus setup
 
 on:
@@ -24,11 +24,14 @@ jobs:
           else echo "::error::No repository variable NEXUS_FILE_ID: releases skip the Nexus upload. Environment variables don't count."; fi
           if [ -n "$MOD_ID" ]; then echo "Repository variable NEXUS_MOD_ID = $MOD_ID"
           else echo "::warning::No repository variable NEXUS_MOD_ID: uploads go without a changelog."; fi
+          if [ "$GITHUB_REF_NAME" != release ]; then
+            echo "::notice::NEXUS_API_KEY is checked only when this runs from the release branch: nexus-mods lets only release use it."
+          fi
           [ -n "$FILE_ID" ]
 
   key:
     needs: settings
-    if: always()
+    if: always() && github.ref_name == 'release'
     runs-on: ubuntu-latest
     environment: nexus-mods
     steps:

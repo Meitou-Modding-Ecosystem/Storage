@@ -8,7 +8,7 @@ namespace Storage.Ui;
 /// </summary>
 public sealed record WindowKeys(string Window, string Title, string Head, string Text, string Hint, string Bad, string Button, string Tab,
     string TabOn, string Row, string RowOn, string Field, string Card, string CardOn, string Cell, string CellOn, string Wire, string Popup,
-    string PickUpLine, string CardBad, string CardWarn, string CardLoose, string Action)
+    string PickUpLine, string CardBad, string CardWarn, string CardLoose, string CardDim, string Dim, string Action)
 {
     /// <summary>
     /// Registers the styles and the action <paramref name="dispatch"/>.
@@ -38,6 +38,9 @@ public sealed record WindowKeys(string Window, string Title, string Head, string
         r.RegisterStyle("card-bad", Fill(new Vector4(0.55f, 0.14f, 0.12f, 1), new Vector4(0.62f, 0.18f, 0.15f, 1)) with { TextAlign = "Center" }),
         r.RegisterStyle("card-warn", Fill(new Vector4(0.55f, 0.4f, 0.1f, 1), new Vector4(0.62f, 0.46f, 0.13f, 1)) with { TextAlign = "Center" }),
         r.RegisterStyle("card-loose", Fill(new Vector4(0.33f, 0.26f, 0.4f, 1), new Vector4(0.4f, 0.32f, 0.47f, 1)) with { TextAlign = "Center" }),
+        // A card the grid's search does not match: greyed out, a little lighter than the empty cells, with its text dimmed to match.
+        r.RegisterStyle("card-dim", Fill(new Vector4(0.15f, 0.15f, 0.14f, 1), new Vector4(0.19f, 0.19f, 0.18f, 1)) with { TextAlign = "Center" }),
+        r.RegisterStyle("dim", LabelStyle(new Vector4(0.42f, 0.42f, 0.4f, 1), 0.9f)),
         r.RegisterAction("act", dispatch));
 
     /// <summary>
