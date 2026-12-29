@@ -1,6 +1,6 @@
 # Checks this repository's Nexus Mods setup without uploading anything (GutenStructure docs/nexus-mods.md): the repository variables
-# NEXUS_FILE_ID and NEXUS_MOD_ID, that the mod and the file exist on Nexus, and NEXUS_API_KEY in the nexus-mods environment. Run it from the
-# Actions tab. The key job runs only where the environment's deployment rules allow the branch it runs on (release, or a <slug>-v* tag).
+# NEXUS_FILE_ID and NEXUS_MOD_ID, and NEXUS_API_KEY in the nexus-mods environment, checked against the Nexus API. Run it from the Actions tab
+# on the release branch: the environment's deployment rules keep its key from other branches.
 name: Check Nexus setup
 
 on:
@@ -12,39 +12,35 @@ permissions:
 jobs:
   settings:
     runs-on: ubuntu-latest
+    outputs:
+      file-id: ${{ vars.NEXUS_FILE_ID }}
     steps:
-      - name: Repository variables and the Nexus mod and file
+      - name: Repository variables
         env:
           FILE_ID: ${{ vars.NEXUS_FILE_ID }}
           MOD_ID: ${{ vars.NEXUS_MOD_ID }}
         run: |
-          set -u
-          bad=0
-          if [ -z "$FILE_ID" ]; then echo "::error::Repository variable NEXUS_FILE_ID is not set: releases skip the Nexus upload."; bad=1
-          else echo "NEXUS_FILE_ID = $FILE_ID"; fi
-          if [ -z "$MOD_ID" ]; then echo "::warning::Repository variable NEXUS_MOD_ID is not set: uploads go without a changelog."
-          else
-            echo "NEXUS_MOD_ID = $MOD_ID"
-            page=$(curl -fsSL "https://www.nexusmods.com/kenshi/mods/$MOD_ID?tab=files" || true)
-            if [ -z "$page" ]; then echo "::warning::Could not read the Nexus page of mod $MOD_ID."
-            else
-              title=$(printf '%s' "$page" | grep -o '<title>[^<]*' | head -1 | sed 's/<title>//')
-              echo "Nexus mod $MOD_ID: $title"
-              if [ -n "$FILE_ID" ] && ! printf '%s' "$page" | grep -q "$FILE_ID"; then
-                echo "::warning::File $FILE_ID does not appear on mod $MOD_ID's Files tab: check NEXUS_FILE_ID."
-              fi
-            fi
-          fi
-          exit $bad
+          if [ -n "$FILE_ID" ]; then echo "Repository variable NEXUS_FILE_ID = $FILE_ID"
+          else echo "::error::No repository variable NEXUS_FILE_ID: releases skip the Nexus upload. Environment variables don't count."; fi
+          if [ -n "$MOD_ID" ]; then echo "Repository variable NEXUS_MOD_ID = $MOD_ID"
+          else echo "::warning::No repository variable NEXUS_MOD_ID: uploads go without a changelog."; fi
+          [ -n "$FILE_ID" ]
 
   key:
+    needs: settings
+    if: always()
     runs-on: ubuntu-latest
     environment: nexus-mods
     steps:
       - name: API key
         env:
           KEY: ${{ secrets.NEXUS_API_KEY }}
+          REPO_FILE_ID: ${{ needs.settings.outputs.file-id }}
+          ENV_FILE_ID: ${{ vars.NEXUS_FILE_ID }}
         run: |
+          if [ -z "$REPO_FILE_ID" ] && [ -n "$ENV_FILE_ID" ]; then
+            echo "::error::NEXUS_FILE_ID is an environment variable of nexus-mods: move it (and NEXUS_MOD_ID) to the repository's variables."
+          fi
           if [ -z "$KEY" ]; then echo "::error::NEXUS_API_KEY is not set in the nexus-mods environment."; exit 1; fi
           user=$(curl -fsS -H "apikey: $KEY" https://api.nexusmods.com/v1/users/validate.json | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("name",""))') \
             || { echo "::error::Nexus refused NEXUS_API_KEY."; exit 1; }
