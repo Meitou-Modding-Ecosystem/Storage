@@ -81,6 +81,10 @@ card shows its node's name (wrapped onto a second line when long), what it holds
 the haulers and what each is doing. A label cut to fit anywhere in the window shows its whole text as a tooltip. The toolbar has **Help** (how the grid works, over the grid until closed), Rescan, the haulers' count and
 Assign selected.
 
+**Search:** the box over the tray takes plain text (any part, ignoring case) and matches a node by its name, what it holds, or the items it names as
+sending or taking (a machine's inputs and output, a storage's listed items; one open to any item matches only by name or what it holds,
+`GridSearch`). The tray lists only the nodes it matches, and the grid greys out every card it does not (a picked card stays lit).
+
 **Highlights:** two toggles at the foot of the details box (under Take out of the network) colour the cards. **Unlinked** shades every card with no wire in or out grey-violet. **Problems** shades a card red when links bring it things but it has no room for any of what their sources hold now (full), amber when it sends down links and holds things, but none its targets take (nothing to send; holding nothing at the moment, as a machine between batches, is no problem), and grey-violet when it has no wire and Pick up is off (`GridProblems`). A picked card with a problem says which under the toggles.
 
 **Add a copy** puts another card of the picked node (its second line reads Copy 1, Copy 2...) in the free cell nearest its own, up to 8
