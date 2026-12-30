@@ -32,16 +32,18 @@ jobs:
       empty-data-mod: true
 
   # Adds the release's zip to the mod's Nexus Mods page. Runs only with the repository variable NEXUS_FILE_ID set, and uploads only with
-  # NEXUS_API_KEY in the nexus-mods environment (GutenStructure docs/nexus-mods.md); without them it does nothing.
+  # NEXUS_API_KEY in the nexus-mods environment, passed by name (GutenStructure docs/nexus-mods.md); without them it does nothing.
   nexus:
     needs: release
     if: needs.release.outputs.skipped != 'true' && vars.NEXUS_FILE_ID != ''
     permissions:
       contents: read
-    uses: TheIvoryDisaster/GutenStructure/.github/workflows/upload-nexus-mods.yml@44f2e851cac6e5926263fe7e2add39baae89c20c
+    uses: TheIvoryDisaster/GutenStructure/.github/workflows/upload-nexus-mods.yml@4f63607ba05851e6a24726675860d5d7087ffd17
     with:
       mod-folder: Storage
       slug: storage
       tag: ${{ needs.release.outputs.tag }}
       file-id: ${{ vars.NEXUS_FILE_ID }}
       mod-id: ${{ vars.NEXUS_MOD_ID }}
+    secrets:
+      NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
