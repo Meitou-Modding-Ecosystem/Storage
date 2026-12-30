@@ -38,7 +38,7 @@ jobs:
     if: needs.release.outputs.skipped != 'true' && vars.NEXUS_FILE_ID != ''
     permissions:
       contents: read
-    uses: TheIvoryDisaster/GutenStructure/.github/workflows/upload-nexus-mods.yml@6750adb36c2e0aaf5ed01fa9e0e547c92e1667d2
+    uses: TheIvoryDisaster/GutenStructure/.github/workflows/upload-nexus-mods.yml@4f63607ba05851e6a24726675860d5d7087ffd17
     with:
       mod-folder: Storage
       slug: storage
