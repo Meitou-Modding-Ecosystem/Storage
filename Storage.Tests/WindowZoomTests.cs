@@ -90,6 +90,22 @@ public sealed class WindowZoomTests
         Assert.Equal(96, scroll.ScrollStep);
     }
 
+    [Fact]
+    public void A_small_window_grows_with_the_text_and_stays_in_the_middle_of_the_screen()
+    {
+        // The Rename window (440 by 150) on the player's 3322 by 1314 screen with text 1.7 times as wide.
+        var zoom = WindowZoom.Of(3322, 1314, 1.7f, 1, 440, 150);
+        var window = zoom.Centred(440, 150);
+        var box = zoom.At(16, 50, 408, 30);
+
+        Assert.Equal(1.7f, zoom.Scale, 3);
+        Assert.Equal(440 * 1.7f, window.Width.Pixels, 2);
+        Assert.Equal(0.5f, window.Left.Fraction);
+        Assert.Equal(-440 * 1.7f / 2, window.Left.Pixels, 2);
+        Assert.Equal(16 * 1.7f, box.Left.Pixels, 2);
+        Assert.Equal(408 * 1.7f, box.Width.Pixels, 2);
+    }
+
     /// <summary>
     /// A node's placement in pixels.
     /// </summary>

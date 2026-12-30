@@ -17,9 +17,14 @@ namespace Storage.Ui;
 public sealed class HoldWindow(Func<HoldsView?> holds, Func<bool> hooked)
 {
     /// <summary>
-    /// The window's size, pixels.
+    /// The window's size in design units (<see cref="WindowZoom"/>: grown with the player's text).
     /// </summary>
     const float Width = 440, Height = 214, Margin = 16;
+
+    /// <summary>
+    /// This frame's zoom.
+    /// </summary>
+    WindowZoom _zoom = new(1, 1, false, false);
 
     /// <summary>
     /// The button's tooltip.
@@ -224,8 +229,8 @@ public sealed class HoldWindow(Func<HoldsView?> holds, Func<bool> hooked)
 
         var root = new UiNode("hold") { Pickable = false, Layer = UiOverlayLayer.Popup };
         root.Children.Add(new UiNode("hold-backdrop", UiNodeKind.Button) { Style = _dim, Action = _cancel });
-        var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
-        var panel = new UiNode("hold-panel") { Placement = placement, Style = _panel };
+        _zoom = WindowZoom.Of(frame, Width, Height);
+        var panel = new UiNode("hold-panel") { Placement = _zoom.Centred(Width, Height), Style = _panel };
         panel.Children.Add(Text("hold-title", ModText.Get("PRODUCTION HOLD"), _title, 12));
         string hint = hooked() ? ModText.Get("Leave Resume at blank to start again just below Pause at.") : ModText.Get(NoHookTooltip);
         panel.Children.Add(Text("hold-hint", hint, _label, 40));
@@ -243,19 +248,19 @@ public sealed class HoldWindow(Func<HoldsView?> holds, Func<bool> hooked)
     /// <summary>
     /// A line of text across the window.
     /// </summary>
-    static UiNode Text(string id, string text, string style, float top) =>
-        new(id, UiNodeKind.Label) { Placement = new UiPlacement(Width - Margin * 2, 26, Left: Margin, Top: top), Style = style, Text = text };
+    UiNode Text(string id, string text, string style, float top) =>
+        new(id, UiNodeKind.Label) { Placement = _zoom.At(Margin, top, Width - Margin * 2, 26), Style = style, Text = text };
 
     /// <summary>
     /// A labelled number box.
     /// </summary>
     UiNode Field(string id, string label, string text, string action, float top, bool focus)
     {
-        var row = new UiNode(id) { Placement = new UiPlacement(Width - Margin * 2, 30, Left: Margin, Top: top), Pickable = false };
-        row.Children.Add(new UiNode(id + "-label", UiNodeKind.Label) { Placement = new UiPlacement(130, 30), Style = _label, Text = label });
+        var row = new UiNode(id) { Placement = _zoom.At(Margin, top, Width - Margin * 2, 30), Pickable = false };
+        row.Children.Add(new UiNode(id + "-label", UiNodeKind.Label) { Placement = _zoom.At(0, 0, 130, 30), Style = _label, Text = label });
         row.Children.Add(new UiNode(id + "-box", UiNodeKind.TextBox)
         {
-            Placement = new UiPlacement(160, 30, Left: 140),
+            Placement = _zoom.At(140, 0, 160, 30),
             Style = _field,
             Text = text,
             MaxLength = 6,
@@ -271,7 +276,7 @@ public sealed class HoldWindow(Func<HoldsView?> holds, Func<bool> hooked)
     UiNode Button(string id, string caption, string action, float left, float top, float width) =>
         new(id, UiNodeKind.Button)
         {
-            Placement = new UiPlacement(width, 30, Left: left, Top: top),
+            Placement = _zoom.At(left, top, width, 30),
             Style = _button,
             Text = caption,
             Action = action,

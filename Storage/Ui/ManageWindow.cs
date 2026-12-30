@@ -223,12 +223,10 @@ public sealed class ManageWindow
         if (!_open || _system() is not { } system) return new UiNode("storage-window") { Visible = false };
 
         float size = StorageSettings.Current.WindowSize / 100f;
-        var zoom = WindowZoom.Of(frame.Viewport.Width, frame.Viewport.Height, TextFactor(frame), size);
+        var zoom = WindowZoom.Of(frame, ManageWindow.Width, ManageWindow.Height, size);
         (_scale, _shown) = (zoom.Scale, zoom.Percent);
         var kit = new Kit(_keys, zoom.Scale, zoom.Size);
-        float width = Width * zoom.Scale, height = Height * zoom.Scale;
-        var placement = new UiPlacement(width, height, Left: new UiLength(-width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
-        var window = new UiNode("storage-window") { Placement = placement, Style = _keys.Window, Layer = UiOverlayLayer.Popup };
+        var window = new UiNode("storage-window") { Placement = zoom.Centred(Width, Height), Style = _keys.Window, Layer = UiOverlayLayer.Popup };
         var view = system.Views.GetValueOrDefault(_storehouse);
         Header(window, kit, view, zoom);
         Body(window, kit, view);
@@ -266,16 +264,6 @@ public sealed class ManageWindow
             tooltip: ModText.Get("Make the window larger, up to the whole screen")));
     }
 
-    /// <summary>
-    /// A sentence of everyday text, measured to tell how wide the player's text is drawn.
-    /// </summary>
-    const string Sample = "Haulers bring allowed items, highest tier first.";
-
-    /// <summary>
-    /// How much wider the text is drawn than the window's design reckons (<see cref="Kit.CharWidth"/>): the engine draws text at the screen's
-    /// size and never under its least size, while the window's places are pixels; 0 while the text cannot be measured.
-    /// </summary>
-    static float TextFactor(UiFrameContext frame) => frame.Measure(Sample).X / (Sample.Length * Kit.CharWidth);
 
     /// <summary>
     /// A tab's caption.

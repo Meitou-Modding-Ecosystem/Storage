@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.12",
+    "lines": [
+      "The Rename and Production hold windows grow to fit larger text too, so their words stay inside the boxes on big or high resolution screens."
+    ]
+  },
+  {
     "version": "0.2.11",
     "lines": [
       "The Manage storehouse window grows to fit larger text, so words no longer run over each other on big or high resolution screens.",
