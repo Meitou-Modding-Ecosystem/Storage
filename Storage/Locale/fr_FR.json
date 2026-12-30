@@ -172,5 +172,9 @@
   "Manage storehouse": "Gérer l'entrepôt",
   "Close storehouse settings": "Fermer les réglages de l'entrepôt",
   "Storage filters and priorities, the hauling network and everything in range.": "Filtres et priorités de stockage, le réseau de transport et tout ce qui est à portée.",
-  "People with the Storehouse hauler job here (at most three).": "Personnes ayant la tâche de porteur d'entrepôt ici (trois au plus)."
+  "People with the Storehouse hauler job here (at most three).": "Personnes ayant la tâche de porteur d'entrepôt ici (trois au plus).",
+  "Storehouse window size (%)": "Taille de la fenêtre de l'entrepôt (%)",
+  "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.": "La taille de la fenêtre Gérer l'entrepôt, en plus de celle qui convient à votre texte. Ses boutons − et + la changent aussi.",
+  "Make the window smaller": "Rétrécir la fenêtre",
+  "Make the window larger, up to the whole screen": "Agrandir la fenêtre, jusqu'à tout l'écran"
 }

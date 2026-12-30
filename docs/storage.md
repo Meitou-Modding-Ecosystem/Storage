@@ -24,6 +24,12 @@ mod adds no other button: Assign selected is on the Hauling network tab and the 
 settings' Controls page) opens or closes the selected storehouse's window as well (while its panel is up), and **Esc** closes it. The window reads the system's published views and changes the world only through
 commands, so it never races the simulation.
 
+**Size:** the engine draws text at the screen's size (and never under its least size) while the window's boxes are pixels, so the window
+measures its text each frame and grows by as much as the text is wider than its design (1340 by 680 at 1080 lines), never smaller than that
+nor past the screen; the Rename and Production hold windows grow the same way.
+The **−** and **+** buttons left of × shrink or grow it by 10% (text with it), from 50% up to 300% or until it fills the screen, whichever comes
+first; the size is the setting **Storehouse window size (%)** (default 100), kept between games (`WindowZoom`).
+
 Setting **Inventory reach (m)** (100 to 500, default 100) is how far a selected character may stand and still open the inventory with a click,
 once the engine supports it (Engine support).
 

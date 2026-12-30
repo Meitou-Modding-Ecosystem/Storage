@@ -100,7 +100,7 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
     /// </summary>
     void List(UiNode body, Kit kit, string? error, float top, float width, float height)
     {
-        var list = Kit.Scroll(ListId, 0, top, width, height);
+        var list = kit.Scroll(ListId, 0, top, width, height);
         list.Children.Add(kit.Extent(_rows.Count * RowHeight));
         var (first, count) = Kit.Shown(window.Offset(ListId), height, RowHeight, _rows.Count);
         for (int i = first; i < first + count; i++) list.Children.Add(Row(kit, i, width - 18));
@@ -121,7 +121,7 @@ public sealed class InventoryTab(ManageWindow window, ModContext context) : IWin
         bool on = line == _picked || line == _hovered;
         var row = new UiNode($"storage-inventory-row-{index}")
         {
-            Placement = new UiPlacement(width, RowHeight - 2, Left: 0, Top: top),
+            Placement = kit.At(0, top, width, RowHeight - 2),
             Style = on ? kit.Keys.RowOn : kit.Keys.Row,
             Action = kit.Keys.Action,
             Argument = Kit.Args("i-row", index.ToString(CultureInfo.InvariantCulture)),

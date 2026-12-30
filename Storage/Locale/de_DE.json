@@ -172,5 +172,9 @@
   "Manage storehouse": "Lagerhaus verwalten",
   "Close storehouse settings": "Lagerhauseinstellungen schließen",
   "Storage filters and priorities, the hauling network and everything in range.": "Lagerfilter und Prioritäten, das Transportnetz und alles in Reichweite.",
-  "People with the Storehouse hauler job here (at most three).": "Leute mit dem Job Lagerhausträger hier (höchstens drei)."
+  "People with the Storehouse hauler job here (at most three).": "Leute mit dem Job Lagerhausträger hier (höchstens drei).",
+  "Storehouse window size (%)": "Größe des Lagerhausfensters (%)",
+  "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.": "Wie groß das Fenster Lagerhaus verwalten ist, zusätzlich zu der Größe, die zu deinem Text passt. Seine Knöpfe − und + ändern sie auch.",
+  "Make the window smaller": "Fenster verkleinern",
+  "Make the window larger, up to the whole screen": "Fenster vergrößern, bis zum ganzen Bildschirm"
 }

@@ -11,9 +11,50 @@ public sealed record WindowKeys(string Window, string Title, string Head, string
     string PickUpLine, string CardBad, string CardWarn, string CardLoose, string CardDim, string Dim, string Action)
 {
     /// <summary>
+    /// Each registered style's text scale, by its key (a style not listed: 1).
+    /// </summary>
+    public IReadOnlyDictionary<string, float> TextScales { get; init; } = new Dictionary<string, float>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The text scale of style <paramref name="style"/> (null: the plain text's).
+    /// </summary>
+    public float TextScaleOf(string? style) => TextScales.GetValueOrDefault(style ?? Text, 1);
+
+    /// <summary>
     /// Registers the styles and the action <paramref name="dispatch"/>.
     /// </summary>
-    public static WindowKeys Register(UiRegistration r, Action<UiActionContext> dispatch) => new(
+    public static WindowKeys Register(UiRegistration registration, Action<UiActionContext> dispatch)
+    {
+        var scales = new Dictionary<string, float>(StringComparer.Ordinal);
+        var recording = new StyleRecorder(registration, scales);
+        return Registered(recording, dispatch) with { TextScales = scales };
+    }
+
+    /// <summary>
+    /// Registers styles on <see cref="UiRegistration"/>, noting each one's text scale.
+    /// </summary>
+    sealed class StyleRecorder(UiRegistration registration, Dictionary<string, float> scales)
+    {
+        /// <summary>
+        /// Registers <paramref name="style"/> as <paramref name="name"/>; its key.
+        /// </summary>
+        public string RegisterStyle(string name, UiStyle style)
+        {
+            string key = registration.RegisterStyle(name, style);
+            scales[key] = style.TextScale;
+            return key;
+        }
+
+        /// <summary>
+        /// Registers the action; its key.
+        /// </summary>
+        public string RegisterAction(string name, Action<UiActionContext> dispatch) => registration.RegisterAction(name, dispatch);
+    }
+
+    /// <summary>
+    /// The keys of the styles and the action, registered through <paramref name="r"/>.
+    /// </summary>
+    static WindowKeys Registered(StyleRecorder r, Action<UiActionContext> dispatch) => new(
         r.RegisterStyle("window", new UiStyle { Background = new Vector4(0.07f, 0.07f, 0.06f, 0.95f) }),
         r.RegisterStyle("title", LabelStyle(new Vector4(0.95f, 0.85f, 0.55f, 1), 1.15f)),
         r.RegisterStyle("head", LabelStyle(new Vector4(0.85f, 0.75f, 0.5f, 1), 1)),
