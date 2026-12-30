@@ -3,6 +3,7 @@ using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Construction;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Production;
 using Storage.Filters;
@@ -208,7 +209,7 @@ public sealed class ErrandJobIndexTests
     /// <summary>
     /// A world with one character holding <paramref name="jobs"/>, and the haulers with a crate of plates linked to a storage for any storehouse.
     /// </summary>
-    static (World World, int Slot, Haulers Haulers) Hauler(params PermaJob[] jobs)
+    internal static (World World, int Slot, Haulers Haulers) Hauler(params PermaJob[] jobs)
     {
         var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
         var who = world.Characters.Spawn(new CharacterHot { Position = Vector3.Zero, Health = 100 }, new CharacterCold { Name = "H", Inventory = new Meitou.Simulation.Items.Inventory() }, 0);
@@ -233,4 +234,80 @@ public sealed class ErrandJobIndexTests
         return new PlanInput(network, new[] { storehouse, crate, a }.ToDictionary(n => n.Site), new(), Catalog,
             new Dictionary<(string, string), int>(), []);
     }
+}
+
+/// <summary>
+/// A hauler is at a building by its footprint's edge, as the game's own workers are, and a walk that ends short of a stop never holds it for good
+/// (docs/storage.md "Haulers", #177).
+/// </summary>
+public sealed class HaulerReachTests
+{
+    /// <summary>
+    /// A big machine at the origin.
+    /// </summary>
+    static readonly BuildSite Refinery = new() { Id = "refinery", Record = "steel refinery", Position = Vector3.Zero, Materials = [] };
+
+    [Fact]
+    public void A_hauler_stopped_at_a_big_machine_s_edge_is_there()
+    {
+        var hot = new CharacterHot { Position = new Vector3(105, 0, 0) };
+
+        Assert.True(Haulers.Reaches(hot, Refinery.Position, Refinery, Square));
+    }
+
+    [Fact]
+    public void A_hauler_stopped_just_past_the_old_reach_of_a_building_s_centre_is_there()
+    {
+        var hot = new CharacterHot { Position = new Vector3(31.2f, 0, 0) };
+
+        Assert.True(Haulers.Reaches(hot, Refinery.Position, Refinery, null));
+    }
+
+    [Fact]
+    public void A_hauler_far_off_a_building_s_edge_is_not_there()
+    {
+        var hot = new CharacterHot { Position = new Vector3(190, 0, 0) };
+
+        Assert.False(Haulers.Reaches(hot, Refinery.Position, Refinery, Square));
+    }
+
+    [Fact]
+    public void A_spot_on_the_ground_keeps_its_reach()
+    {
+        Assert.True(Haulers.Reaches(new CharacterHot { Position = new Vector3(29, 0, 0) }, Vector3.Zero, null, null));
+        Assert.False(Haulers.Reaches(new CharacterHot { Position = new Vector3(31, 0, 0) }, Vector3.Zero, null, null));
+    }
+
+    [Fact]
+    public void A_walk_that_ends_short_of_its_stop_is_tried_again_then_the_errand_is_called_off()
+    {
+        var (world, slot, haulers) = ErrandJobIndexTests.Hauler(new PermaJob(HaulerJobs.Type, House));
+        haulers.Start(world, slot, 0);
+
+        for (int miss = 0; miss <= Haulers.Retries; miss++)
+        {
+            Assert.Equal(1, haulers.Busy);
+            EndWalkShort(world, slot);
+            haulers.Step(world);
+        }
+
+        Assert.Equal(0, haulers.Busy);
+    }
+
+    /// <summary>
+    /// A square footprint 200 across round a site's position: the gap to its edge, 0 inside.
+    /// </summary>
+    static float? Square(BuildSite site, Vector2 point) =>
+        MathF.Max(0, MathF.Max(MathF.Abs(point.X - site.Position.X), MathF.Abs(point.Y - site.Position.Z)) - 100);
+
+    /// <summary>
+    /// Ends the hauler's walk far from every stop, on its job's row, as a walk the navmesh cut short leaves it.
+    /// </summary>
+    static void EndWalkShort(World world, int slot)
+    {
+        world.Characters.Next[slot].Position = new Vector3(5000, 0, 5000);
+        world.Characters.Next[slot].Task = (byte)CharacterTask.Idle;
+        world.Characters.Cold(slot)!.Running = new RunningTask(CharacterTask.Idle, HaulerJobs.Type, TaskSource.Job, 0, CharacterId.None, null, 0);
+    }
+
 }

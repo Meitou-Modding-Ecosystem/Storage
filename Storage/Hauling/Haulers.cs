@@ -3,6 +3,7 @@ using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Construction;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Production;
 using Storage.Network;
@@ -10,10 +11,10 @@ using Storage.Network;
 namespace Storage.Hauling;
 
 /// <summary>
-/// One stop of a hauler's errand: where to go, what is done on arrival (false: the errand is called off), and the site a drop-off stop puts
-/// units into (null for the pick-up).
+/// One stop of a hauler's errand: where to go, what is done on arrival (false: the errand is called off), the site a drop-off stop puts
+/// units into (null for the pick-up), and the building the stop is at ("" for a spot on the ground), whose edge the hauler's reach is measured to.
 /// </summary>
-public sealed record Stop(Vector3 Point, Func<World, int, bool> Done, string? Target = null);
+public sealed record Stop(Vector3 Point, Func<World, int, bool> Done, string? Target = null, string Site = "");
 
 /// <summary>
 /// A hauler's errand: the job it serves (its index in the job list), its storehouse, its trip, its stops left, and when the work at the current stop
@@ -77,6 +78,11 @@ public sealed class Errand(int job, string storehouse, Trip trip)
     /// The game hour the work at the current stop ends; NaN while walking.
     /// </summary>
     public double WorkUntil { get; set; } = double.NaN;
+
+    /// <summary>
+    /// How many walks to the current stop ended short of it.
+    /// </summary>
+    public int Misses { get; set; }
 }
 
 /// <summary>
@@ -92,6 +98,11 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     /// How near (ground plane) to a stop counts as there, in world units.
     /// </summary>
     public const float Reach = 30;
+
+    /// <summary>
+    /// How many times a walk that ended short of its stop is tried again before the errand is called off.
+    /// </summary>
+    public const int Retries = 2;
 
     /// <summary>
     /// Game hours the hauler works at each stop (picking up or putting down).
@@ -335,8 +346,13 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         var stop = errand.Stops.Peek();
         if (double.IsNaN(errand.WorkUntil))
         {
-            if (!Arrived(world, slot, stop.Point)) return;
+            if (!Arrived(world, slot, stop))
+            {
+                Missed(world, slot, who, errand);
+                return;
+            }
 
+            errand.Misses = 0;
             errand.WorkUntil = world.GameHours + Handling;
             Work(world, slot, errand);
         }
@@ -356,12 +372,12 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     {
         var trip = errand.Trip;
         if (trip.From.Site.Length == 0 && trip.From.Kind == PickKind.Node) errand.Picked = true;
-        else errand.Stops.Enqueue(new Stop(trip.From.Position, (w, s) => PickUp(w, s, errand)));
+        else errand.Stops.Enqueue(new Stop(trip.From.Position, (w, s) => PickUp(w, s, errand), Site: trip.From.Site));
 
         foreach (var drop in trip.Drops)
         {
             var point = world.Buildings.Find(drop.Target)?.Position ?? trip.From.Position;
-            errand.Stops.Enqueue(new Stop(point, (w, s) => DropOff(w, s, errand, drop.Target), drop.Target));
+            errand.Stops.Enqueue(new Stop(point, (w, s) => DropOff(w, s, errand, drop.Target), drop.Target, drop.Target));
         }
     }
 
@@ -579,13 +595,40 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         world.Characters.Cold(slot)?.Running is { Source: TaskSource.Job } run && run.Row == HaulerJobs.Type;
 
     /// <summary>
-    /// Whether the character stands at the point and has stopped walking.
+    /// A hauler not at its stop: still walking, it goes on; a walk that ended short is tried again, and after <see cref="Retries"/> the errand is
+    /// called off, so a stop it can't reach never leaves it standing on the job.
     /// </summary>
-    static bool Arrived(World world, int slot, Vector3 point)
+    void Missed(World world, int slot, CharacterId who, Errand errand)
+    {
+        if (world.Characters.Next[slot].Task == (byte)CharacterTask.GoTo) return;
+
+        if (++errand.Misses > Retries) Finish(world, slot, who);
+        else Walk(world, slot, errand);
+    }
+
+    /// <summary>
+    /// Whether the character has stopped walking at the stop (<see cref="Reaches"/>).
+    /// </summary>
+    static bool Arrived(World world, int slot, Stop stop)
     {
         ref readonly var hot = ref world.Characters.Next[slot];
-        return NetworkScan.Flat(hot.Position, point) <= Reach && hot.Task != (byte)CharacterTask.GoTo;
+        if (hot.Task == (byte)CharacterTask.GoTo) return false;
+
+        var site = stop.Site.Length == 0 ? null : world.Buildings.Find(stop.Site);
+        var edge = world.Systems.OfType<ProductionSystem>().FirstOrDefault()?.Settings.EdgeGap;
+        return Reaches(hot, stop.Point, site, edge);
     }
+
+    /// <summary>
+    /// Whether a hauler standing as <paramref name="hot"/> reaches its stop: a building as the game's own workers reach one, within
+    /// <see cref="SiteReach.Building"/> of its position or its footprint's edge by <paramref name="edge"/> (twice that once stopped); a spot on the
+    /// ground (no <paramref name="site"/>) within <see cref="Reach"/> of the point. Measured to the position alone, a big machine's centre lay
+    /// inside it and the walk ended just past the reach, so the hauler stood there for good (#177).
+    /// </summary>
+    internal static bool Reaches(in CharacterHot hot, Vector3 point, BuildSite? site, Func<BuildSite, Vector2, float?>? edge) =>
+        site is null
+            ? NetworkScan.Flat(hot.Position, point) <= Reach
+            : SiteReach.Within(hot, SiteReach.Gap(edge, site, hot.Position), SiteReach.Building);
 
     #endregion
 }
