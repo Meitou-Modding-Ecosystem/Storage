@@ -54,7 +54,7 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
     /// </summary>
     void Categories(UiNode body, Kit kit, StorehouseView view, ItemCatalog catalog, float height)
     {
-        var list = Kit.Scroll(CategoriesId, 0, 0, CategoryWidth, height);
+        var list = kit.Scroll(CategoriesId, 0, 0, CategoryWidth, height);
         float top = 0;
         list.Children.Add(CategoryRow(kit, ModText.Get("All items"), "", "", null, top));
         foreach (string group in catalog.GroupNames)
@@ -165,7 +165,7 @@ public sealed class FiltersTab(ManageWindow window) : IWindowTab
     void Items(UiNode body, Kit kit, StorehouseView view, ItemCatalog catalog, float left, float top, float width, float height)
     {
         var items = Shown(catalog).ToList();
-        var list = Kit.Scroll(ItemsId, left, top, width, height);
+        var list = kit.Scroll(ItemsId, left, top, width, height);
         list.Children.Add(kit.Extent(items.Count * RowHeight));
         var (first, count) = Kit.Shown(window.Offset(ItemsId), height, RowHeight, items.Count);
         for (int i = first; i < first + count; i++) list.Children.Add(ItemRow(kit, view, catalog, items[i], i * RowHeight, width - 18));

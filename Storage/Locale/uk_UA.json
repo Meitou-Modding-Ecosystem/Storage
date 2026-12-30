@@ -172,5 +172,9 @@
   "Manage storehouse": "Керувати складом",
   "Close storehouse settings": "Закрити налаштування складу",
   "Storage filters and priorities, the hauling network and everything in range.": "Фільтри сховища й пріоритети, мережа перевезень і все в межах досяжності.",
-  "People with the Storehouse hauler job here (at most three).": "Люди з роботою \"Носій складу\" тут (щонайбільше троє)."
+  "People with the Storehouse hauler job here (at most three).": "Люди з роботою \"Носій складу\" тут (щонайбільше троє).",
+  "Storehouse window size (%)": "Розмір вікна складу (%)",
+  "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.": "Наскільки велике вікно «Керувати складом» понад розмір, що пасує до вашого тексту. Його кнопки − і + теж змінюють його.",
+  "Make the window smaller": "Зменшити вікно",
+  "Make the window larger, up to the whole screen": "Збільшити вікно, аж до всього екрана"
 }

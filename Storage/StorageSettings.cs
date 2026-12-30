@@ -50,6 +50,14 @@ public sealed class StorageSettings
     public int LooseReachMetres { get; set; } = DefaultLooseReachMetres;
 
     /// <summary>
+    /// How large the Manage storehouse window is drawn, percent, on top of the size that fits the player's text (its − and + buttons set it,
+    /// up to what fills the screen).
+    /// </summary>
+    [Setting("Storehouse window size (%)", Hint = "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.",
+        Min = Ui.WindowZoom.MinSize, Max = Ui.WindowZoom.MaxSize, Step = Ui.WindowZoom.Step)]
+    public int WindowSize { get; set; } = Ui.WindowZoom.DefaultSize;
+
+    /// <summary>
     /// The mod version the player last saw the What's new window at (or started with), kept in <c>meitou.user.json</c>; empty before. Never
     /// shown on the settings page (<see cref="Hidden"/>).
     /// </summary>

@@ -4,10 +4,34 @@ namespace Storage.Ui;
 
 /// <summary>
 /// Makes the window's nodes for one frame: labels, buttons, boxes and scroll views at pixel places, each with a fresh id, and each button running
-/// the window's one action with its verb and arguments (<see cref="Args"/>).
+/// the window's one action with its verb and arguments (<see cref="Args"/>). Callers lay out in the window's design units; every place is drawn
+/// at <see cref="Scale"/> times those (the window's zoom, docs/storage.md "Manage storehouse"), so text cut to fit by <see cref="Fit"/> keeps
+/// fitting at any zoom.
 /// </summary>
-public sealed class Kit(WindowKeys keys)
+public sealed class Kit(WindowKeys keys, float scale = 1, float textZoom = 1)
 {
+    /// <summary>
+    /// Screen pixels per design unit.
+    /// </summary>
+    public float Scale => scale;
+
+    /// <summary>
+    /// How much larger than its style the window's text is drawn: the player's own window size (1: the style's).
+    /// </summary>
+    public float TextZoom => textZoom;
+
+    /// <summary>
+    /// The text scale a node in <paramref name="style"/> is drawn at: its style's times <see cref="TextZoom"/>; null (the style's own) at 1.
+    /// </summary>
+    public float? TextScale(string? style) => textZoom == 1 ? null : keys.TextScaleOf(style) * textZoom;
+
+    /// <summary>
+    /// A place of <paramref name="width"/> by <paramref name="height"/> design units at <paramref name="left"/>, <paramref name="top"/> in its
+    /// parent, in screen pixels.
+    /// </summary>
+    public UiPlacement At(float left, float top, float width, float height) =>
+        new(width * scale, height * scale, Left: left * scale, Top: top * scale);
+
     /// <summary>
     /// The separator of an action argument's parts (a unit separator: never in a name or id).
     /// </summary>
@@ -16,7 +40,7 @@ public sealed class Kit(WindowKeys keys)
     /// <summary>
     /// The width of one character of the window's text, pixels, for cutting text to fit.
     /// </summary>
-    const float CharWidth = 7.2f;
+    public const float CharWidth = 7.2f;
 
     /// <summary>
     /// The nodes made so far, for their ids.
@@ -88,8 +112,9 @@ public sealed class Kit(WindowKeys keys)
         bool cut = shown != whole;
         return new UiNode(Id("label"), UiNodeKind.Label)
         {
-            Placement = new UiPlacement(width, height, Left: left, Top: top),
+            Placement = At(left, top, width, height),
             Style = style ?? keys.Text,
+            TextScale = TextScale(style ?? keys.Text),
             Text = shown,
             Tooltip = cut ? whole : "",
             // Never a mouse target: the game shows a label's tooltip while the pointer is over it anyway, and a pickable label on a card would take
@@ -99,18 +124,21 @@ public sealed class Kit(WindowKeys keys)
     }
 
     /// <summary>
-    /// A button running <paramref name="argument"/> (<see cref="Args"/>); a disabled one never runs it.
+    /// A button running <paramref name="argument"/> (<see cref="Args"/>), with <paramref name="tooltip"/> under the pointer (empty: none); a
+    /// disabled one never runs it.
     /// </summary>
     public UiNode Button(string caption, string argument, float left, float top, float width, float height, bool enabled = true,
-        string? style = null) =>
+        string? style = null, string tooltip = "") =>
         new(Id("button"), UiNodeKind.Button)
         {
-            Placement = new UiPlacement(width, height, Left: left, Top: top),
+            Placement = At(left, top, width, height),
             Style = style ?? keys.Button,
+            TextScale = TextScale(style ?? keys.Button),
             Text = Fit(caption, width - 6, 0.9f),
             Action = keys.Action,
             Argument = argument,
             Enabled = enabled,
+            Tooltip = tooltip,
         };
 
     /// <summary>
@@ -119,7 +147,7 @@ public sealed class Kit(WindowKeys keys)
     public UiNode Box(float left, float top, float width, float height, string style = "", string id = "") =>
         new(id.Length > 0 ? id : Id("box"))
         {
-            Placement = new UiPlacement(width, height, Left: left, Top: top),
+            Placement = At(left, top, width, height),
             Style = style,
             Pickable = false,
         };
@@ -130,8 +158,9 @@ public sealed class Kit(WindowKeys keys)
     public UiNode TextBox(string id, string text, string argument, float left, float top, float width, float height, bool field = false) =>
         new(id, UiNodeKind.TextBox)
         {
-            Placement = new UiPlacement(width, height, Left: left, Top: top),
+            Placement = At(left, top, width, height),
             Style = field ? keys.Field : "",
+            TextScale = TextScale(field ? keys.Field : ""),
             Text = text,
             MaxLength = 120,
             Action = keys.Action,
@@ -141,8 +170,8 @@ public sealed class Kit(WindowKeys keys)
     /// <summary>
     /// A scroll view with a stable id (the host keeps its offset by it), its children placed absolutely.
     /// </summary>
-    public static UiNode Scroll(string id, float left, float top, float width, float height) =>
-        new(id, UiNodeKind.ScrollView) { Placement = new UiPlacement(width, height, Left: left, Top: top), ScrollStep = 48 };
+    public UiNode Scroll(string id, float left, float top, float width, float height) =>
+        new(id, UiNodeKind.ScrollView) { Placement = At(left, top, width, height), ScrollStep = 48 * scale };
 
     /// <summary>
     /// The rows of a list of <paramref name="total"/> rows of <paramref name="rowHeight"/> a scroll view <paramref name="viewHeight"/> high shows
