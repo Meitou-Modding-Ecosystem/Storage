@@ -120,6 +120,10 @@ A trip carries at most 20 units and what the hauler has room for. Storage items 
 made into items as the game's haulers make it. A hauler who finds fewer units than planned delivers them in the trip's target order and skips
 the targets left with none.
 
+A hauler is at a building's stop as the game's own workers are: within 40 of its position or its footprint's edge, twice that once it has
+stopped (`SiteReach`); at a spot on the ground within 3 m. A walk that ends short of its stop is tried again twice, then the errand is called
+off (`Haulers.Retries`).
+
 ## Network inventory
 
 Every item stack in range by category and sub-category, each line naming its container. The search box has a brighter fill, the tabs' hue. Hovering or clicking a line shows its container and

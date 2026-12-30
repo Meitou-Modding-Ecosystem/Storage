@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.13",
+    "lines": [
+      "Storehouse haulers no longer stand still beside a big machine such as a Steel Refinery. They count as there once they reach its edge, as the game's own workers do."
+    ]
+  },
+  {
     "version": "0.2.12",
     "lines": [
       "The Rename and Production hold windows grow to fit larger text too, so their words stay inside the boxes on big or high resolution screens."
