@@ -172,5 +172,9 @@
   "Manage storehouse": "Gestionar almacén",
   "Close storehouse settings": "Cerrar ajustes del almacén",
   "Storage filters and priorities, the hauling network and everything in range.": "Filtros y prioridades del almacén, la red de transporte y todo lo que está al alcance.",
-  "People with the Storehouse hauler job here (at most three).": "Personas con el trabajo de porteador del almacén aquí (como mucho tres)."
+  "People with the Storehouse hauler job here (at most three).": "Personas con el trabajo de porteador del almacén aquí (como mucho tres).",
+  "Storehouse window size (%)": "Tamaño de la ventana del almacén (%)",
+  "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.": "Lo grande que es la ventana Gestionar almacén, además del tamaño que se ajusta a tu texto. Sus botones − y + también lo cambian.",
+  "Make the window smaller": "Hacer la ventana más pequeña",
+  "Make the window larger, up to the whole screen": "Hacer la ventana más grande, hasta ocupar toda la pantalla"
 }

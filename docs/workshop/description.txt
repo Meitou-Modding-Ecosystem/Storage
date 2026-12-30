@@ -51,7 +51,7 @@ Each wire is a standing order that your haulers keep working for as long as ther
 [/list]
 
 [h2]Controls[/h2]
-Select the storehouse and press [b]N[/b] (rebindable) or click Manage storehouse to open its window. Esc closes it.
+Select the storehouse and press [b]N[/b] (rebindable) or click Manage storehouse to open its window. Esc closes it, and its − and + buttons resize it up to the whole screen.
 
 [h2]Saves[/h2]
 Filters, grid layout, wires, copies and what each hauler is carrying are all kept in your save.

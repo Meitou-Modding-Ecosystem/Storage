@@ -57,13 +57,14 @@ public sealed class StorageUi : IUiExtension
     public const long PanelFrames = 5;
 
     /// <summary>
-    /// The interface over <paramref name="system"/>; registers a frame callback on <paramref name="context"/> for the selection.
+    /// The interface over <paramref name="system"/>; registers a frame callback on <paramref name="context"/> for the selection. <paramref name="saveSize"/> saves
+    /// the Manage storehouse window's size (null: into <see cref="StorageSettings.Current"/> only).
     /// </summary>
-    public StorageUi(Func<Multiplayer.StorageSnapshot?> system, ModContext context, HoldWindow holds)
+    public StorageUi(Func<Multiplayer.StorageSnapshot?> system, ModContext context, HoldWindow holds, Action<int>? saveSize = null)
     {
         _system = system;
         _holds = holds;
-        _window = new ManageWindow(system, context, () => _selected);
+        _window = new ManageWindow(system, context, () => _selected, saveSize);
         context.AddFrame(OnFrame);
         context.AddKeyAction(KeyName, ModText.Mark("Manage storehouse"), Pressed, Binding.Of(DefaultKey));
     }

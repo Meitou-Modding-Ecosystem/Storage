@@ -64,7 +64,8 @@ public sealed class StorageMod : IMod, IModDataPhase
 
         var feed = Network(context, data.Catalog);
         var holdWindow = new HoldWindow(() => feed.Current?.Holds, () => hooked);
-        context.AddUi(new StorageUi(() => feed.Current, context, holdWindow));
+        var windowSize = settings.Settings.First(s => s.Key == nameof(StorageSettings.WindowSize));
+        context.AddUi(new StorageUi(() => feed.Current, context, holdWindow, size => windowSize.Set(size)));
         WhatsNewWindow.Add(context, settings, () => feed.Current?.ReadyFrom is not null, () => PlayedBefore(feed.Current));
         context.AddDebugCommand("Storage: storehouses", _ => Told(context, Summary(feed.Current)));
     }

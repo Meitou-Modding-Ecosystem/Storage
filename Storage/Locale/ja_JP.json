@@ -172,5 +172,9 @@
   "Manage storehouse": "倉庫を管理",
   "Close storehouse settings": "倉庫の設定を閉じる",
   "Storage filters and priorities, the hauling network and everything in range.": "収納フィルターと優先度、運搬ネットワーク、範囲内のすべて。",
-  "People with the Storehouse hauler job here (at most three).": "ここで倉庫の運搬係の仕事に就いている人（最大三人）。"
+  "People with the Storehouse hauler job here (at most three).": "ここで倉庫の運搬係の仕事に就いている人（最大三人）。",
+  "Storehouse window size (%)": "倉庫ウィンドウの大きさ (%)",
+  "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.": "「倉庫を管理」ウィンドウの大きさです。文字に合わせた大きさに上乗せされます。ウィンドウの − と + ボタンでも変えられます。",
+  "Make the window smaller": "ウィンドウを小さくする",
+  "Make the window larger, up to the whole screen": "ウィンドウを大きくする (画面いっぱいまで)"
 }

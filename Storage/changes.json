@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.2.12",
+    "lines": [
+      "The Rename and Production hold windows grow to fit larger text too, so their words stay inside the boxes on big or high resolution screens."
+    ]
+  },
+  {
+    "version": "0.2.11",
+    "lines": [
+      "The Manage storehouse window grows to fit larger text, so words no longer run over each other on big or high resolution screens.",
+      "New − and + buttons beside the window's close button make it smaller or larger, up to the whole screen. It remembers the size you pick."
+    ]
+  },
+  {
     "version": "0.2.10",
     "lines": [
       "The hauling network's grid has a search box: the list of storages and machines shows only what matches, and cards on the grid that don't match are greyed out."

@@ -15,9 +15,14 @@ namespace Storage.Ui;
 public sealed class RenameWindow
 {
     /// <summary>
-    /// The window's size, pixels.
+    /// The window's size in design units (<see cref="WindowZoom"/>: grown with the player's text).
     /// </summary>
     const float Width = 440, Height = 150, Margin = 16;
+
+    /// <summary>
+    /// This frame's zoom.
+    /// </summary>
+    WindowZoom _zoom = new(1, 1, false, false);
 
     /// <summary>
     /// The Rename button's tooltip.
@@ -180,17 +185,17 @@ public sealed class RenameWindow
 
         var root = new UiNode("rename") { Pickable = false, Layer = UiOverlayLayer.Popup };
         root.Children.Add(new UiNode("rename-backdrop", UiNodeKind.Button) { Style = _dim, Action = _cancel });
-        var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
-        var panel = new UiNode("rename-panel") { Placement = placement, Style = _panel };
+        _zoom = WindowZoom.Of(frame, Width, Height);
+        var panel = new UiNode("rename-panel") { Placement = _zoom.Centred(Width, Height), Style = _panel };
         panel.Children.Add(new UiNode("rename-title", UiNodeKind.Label)
         {
-            Placement = new UiPlacement(Width - Margin * 2, 26, Left: Margin, Top: 12),
+            Placement = _zoom.At(Margin, 12, Width - Margin * 2, 26),
             Style = _title,
             Text = ModText.Get("RENAME"),
         });
         panel.Children.Add(new UiNode("rename-box", UiNodeKind.TextBox)
         {
-            Placement = new UiPlacement(Width - Margin * 2, 30, Left: Margin, Top: 50),
+            Placement = _zoom.At(Margin, 50, Width - Margin * 2, 30),
             Style = _field,
             Text = _text,
             MaxLength = RenameSite.MaxLength,
@@ -211,7 +216,7 @@ public sealed class RenameWindow
     UiNode Button(string id, string caption, string action, float left, float top, float width) =>
         new(id, UiNodeKind.Button)
         {
-            Placement = new UiPlacement(width, 30, Left: left, Top: top),
+            Placement = _zoom.At(left, top, width, 30),
             Style = _button,
             Text = caption,
             Action = action,
