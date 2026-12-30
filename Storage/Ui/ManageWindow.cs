@@ -51,9 +51,24 @@ public sealed class ManageWindow
     #region Window
 
     /// <summary>
-    /// The window's size, pixels.
+    /// The window's size in design units: screen pixels at a <see cref="WindowZoom"/> scale of 1.
     /// </summary>
     public const float Width = 1340, Height = 680;
+
+    /// <summary>
+    /// The window's scale this frame (screen pixels per design unit). Host thread.
+    /// </summary>
+    float _scale = 1;
+
+    /// <summary>
+    /// The player's size the window showed at last frame, percent: where − and + step from.
+    /// </summary>
+    int _shown = WindowZoom.DefaultSize;
+
+    /// <summary>
+    /// Saves the player's window size (percent; the hidden <see cref="StorageSettings.WindowSize"/> setting).
+    /// </summary>
+    readonly Action<int> _saveSize;
 
     /// <summary>
     /// Where the tabs' body starts below the window's top, and the margin around it.
@@ -108,9 +123,11 @@ public sealed class ManageWindow
     /// <summary>
     /// The window over <paramref name="system"/>'s views; <paramref name="selected"/> gives the player's selected characters.
     /// </summary>
-    public ManageWindow(Func<Multiplayer.StorageSnapshot?> system, ModContext context, Func<IReadOnlyList<CharacterId>> selected)
+    public ManageWindow(Func<Multiplayer.StorageSnapshot?> system, ModContext context, Func<IReadOnlyList<CharacterId>> selected,
+        Action<int>? saveSize = null)
     {
         _system = system;
+        _saveSize = saveSize ?? (size => StorageSettings.Current.WindowSize = size);
         _context = context;
         Selected = selected;
         _tabs = new()
@@ -185,9 +202,9 @@ public sealed class ManageWindow
     public void Tell(string text) => _notice = text;
 
     /// <summary>
-    /// The offset of one of the window's scroll views, pixels.
+    /// The offset of one of the window's scroll views, in design units.
     /// </summary>
-    public float Offset(string node) => _registration?.ScrollOffset(node) ?? 0;
+    public float Offset(string node) => (_registration?.ScrollOffset(node) ?? 0) / _scale;
 
     /// <summary>
     /// Scrolls one of the window's scroll views to its top.
@@ -205,11 +222,15 @@ public sealed class ManageWindow
     {
         if (!_open || _system() is not { } system) return new UiNode("storage-window") { Visible = false };
 
-        var kit = new Kit(_keys);
-        var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
+        float size = StorageSettings.Current.WindowSize / 100f;
+        var zoom = WindowZoom.Of(frame.Viewport.Width, frame.Viewport.Height, TextFactor(frame), size);
+        (_scale, _shown) = (zoom.Scale, zoom.Percent);
+        var kit = new Kit(_keys, zoom.Scale, zoom.Size);
+        float width = Width * zoom.Scale, height = Height * zoom.Scale;
+        var placement = new UiPlacement(width, height, Left: new UiLength(-width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
         var window = new UiNode("storage-window") { Placement = placement, Style = _keys.Window, Layer = UiOverlayLayer.Popup };
         var view = system.Views.GetValueOrDefault(_storehouse);
-        Header(window, kit, view);
+        Header(window, kit, view, zoom);
         Body(window, kit, view);
         Footer(window, kit);
         return window;
@@ -218,7 +239,7 @@ public sealed class ManageWindow
     /// <summary>
     /// The title, the tabs and the close button.
     /// </summary>
-    void Header(UiNode window, Kit kit, StorehouseView? view)
+    void Header(UiNode window, Kit kit, StorehouseView? view, WindowZoom zoom)
     {
         window.Children.Add(kit.Label(ModText.Format("Storehouse: {1}", view?.Name ?? "…"), Margin, 10, 360, 28, _keys.Title));
         float left = 390;
@@ -229,8 +250,32 @@ public sealed class ManageWindow
             left += 196;
         }
 
+        SizeButtons(window, kit, zoom);
         window.Children.Add(kit.Button("×", Kit.Args("close"), Width - Margin - 32, 10, 32, 28));
     }
+
+    /// <summary>
+    /// The window's − and + size buttons, left of its close button: − down to the smallest size, + until it fills the screen.
+    /// </summary>
+    void SizeButtons(UiNode window, Kit kit, WindowZoom zoom)
+    {
+        float left = Width - Margin - 32 - 2 * 34;
+        window.Children.Add(kit.Button("−", Kit.Args("size", "-1"), left, 10, 30, 28, zoom.CanShrink,
+            tooltip: ModText.Get("Make the window smaller")));
+        window.Children.Add(kit.Button("+", Kit.Args("size", "1"), left + 34, 10, 30, 28, zoom.CanGrow,
+            tooltip: ModText.Get("Make the window larger, up to the whole screen")));
+    }
+
+    /// <summary>
+    /// A sentence of everyday text, measured to tell how wide the player's text is drawn.
+    /// </summary>
+    const string Sample = "Haulers bring allowed items, highest tier first.";
+
+    /// <summary>
+    /// How much wider the text is drawn than the window's design reckons (<see cref="Kit.CharWidth"/>): the engine draws text at the screen's
+    /// size and never under its least size, while the window's places are pixels; 0 while the text cannot be measured.
+    /// </summary>
+    static float TextFactor(UiFrameContext frame) => frame.Measure(Sample).X / (Sample.Length * Kit.CharWidth);
 
     /// <summary>
     /// A tab's caption.
@@ -279,6 +324,9 @@ public sealed class ManageWindow
         {
             case "close":
                 _open = false;
+                return;
+            case "size" when int.TryParse(parts[1], out int step):
+                _saveSize(WindowZoom.Stepped(_shown, step));
                 return;
             case "tab" when Enum.TryParse<WindowTab>(parts[1], out var tab):
                 _tab = tab;

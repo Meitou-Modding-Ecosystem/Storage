@@ -172,5 +172,9 @@
   "Manage storehouse": "管理仓库",
   "Close storehouse settings": "关闭仓库设置",
   "Storage filters and priorities, the hauling network and everything in range.": "储物过滤器与优先级、搬运网络以及范围内的一切。",
-  "People with the Storehouse hauler job here (at most three).": "在此担任仓库搬运工的人（最多三人）。"
+  "People with the Storehouse hauler job here (at most three).": "在此担任仓库搬运工的人（最多三人）。",
+  "Storehouse window size (%)": "仓库窗口大小 (%)",
+  "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.": "“管理仓库”窗口的大小，在适合你文字的大小之上再调整。窗口里的 − 和 + 按钮也能改变它。",
+  "Make the window smaller": "缩小窗口",
+  "Make the window larger, up to the whole screen": "放大窗口，最大到整个屏幕"
 }

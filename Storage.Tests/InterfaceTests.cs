@@ -288,7 +288,7 @@ public sealed class InterfaceTests
         }
 
         var view = new StorehouseView(Fixtures.House, "Barn", new StorehouseFilter(), network, nodes, [], [], 0);
-        var box = Storage.Ui.Kit.Scroll(FlowGrid.DetailsId, 0, 0, 240, 200);
+        var box = TestKit().Scroll(FlowGrid.DetailsId, 0, 0, 240, 200);
         float end = FlowGrid.Links(box, TestKit(), view, "plates", 0, 0);
 
         var labels = box.Children.Where(c => c.Kind == UiNodeKind.Label).ToList();

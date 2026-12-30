@@ -172,5 +172,9 @@
   "Manage storehouse": "창고 관리",
   "Close storehouse settings": "창고 설정 닫기",
   "Storage filters and priorities, the hauling network and everything in range.": "저장 필터와 우선순위, 운반 네트워크, 범위 안의 모든 것.",
-  "People with the Storehouse hauler job here (at most three).": "여기서 창고 운반꾼 일을 맡은 사람 (최대 세 명)."
+  "People with the Storehouse hauler job here (at most three).": "여기서 창고 운반꾼 일을 맡은 사람 (최대 세 명).",
+  "Storehouse window size (%)": "창고 창 크기 (%)",
+  "How large the Manage storehouse window is, on top of the size that fits your text. Its − and + buttons change it too.": "창고 관리 창의 크기입니다. 글자에 맞춘 크기에 더해집니다. 창의 − 와 + 버튼으로도 바꿀 수 있습니다.",
+  "Make the window smaller": "창 작게",
+  "Make the window larger, up to the whole screen": "창 크게 (화면 전체까지)"
 }

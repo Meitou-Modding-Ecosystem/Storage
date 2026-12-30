@@ -172,7 +172,7 @@ public sealed class FlowGrid(ManageWindow window)
         body.Children.Add(kit.Label(ModText.Get("Search"), 0, top + 24, 56, SearchHeight, kit.Keys.Head));
         body.Children.Add(kit.TextBox(SearchId, _search, Kit.Args("g-search"), 60, top + 24, TrayWidth - 60, SearchHeight, field: true));
         float listTop = top + 24 + SearchHeight + 4;
-        var tray = Kit.Scroll(TrayId, 0, listTop, TrayWidth, top + trayHeight - listTop);
+        var tray = kit.Scroll(TrayId, 0, listTop, TrayWidth, top + trayHeight - listTop);
         bool anyOutside = view.Nodes.Any(n => !view.Network.IsActive(n.Site));
         var outside = TrayNodes(view, _search, ItemName);
         for (int i = 0; i < outside.Count; i++)
@@ -221,7 +221,7 @@ public sealed class FlowGrid(ManageWindow window)
     void Details(UiNode body, Kit kit, StorehouseView view, float top, float height)
     {
         body.Children.Add(kit.Box(0, top, TrayWidth, height, kit.Keys.Popup));
-        var box = Kit.Scroll(DetailsId, 0, top, TrayWidth, height);
+        var box = kit.Scroll(DetailsId, 0, top, TrayWidth, height);
         body.Children.Add(box);
         if (_picked is not { } site || view.Node(site) is not { } node)
         {
@@ -348,7 +348,7 @@ public sealed class FlowGrid(ManageWindow window)
     /// </summary>
     void Canvas(UiNode body, Kit kit, StorehouseView view, float left, float top, float width, float height)
     {
-        var canvas = Kit.Scroll(CanvasId, left, top, width, height);
+        var canvas = kit.Scroll(CanvasId, left, top, width, height);
         Cells(canvas, kit);
         Wires(canvas, kit, view);
         foreach (var card in _cards.OrderBy(c => c.Site, StringComparer.Ordinal).ThenBy(c => c.Card))
@@ -373,7 +373,7 @@ public sealed class FlowGrid(ManageWindow window)
                 bool lit = _drag.Kind is DragKind.Move or DragKind.Add && _over == id;
                 canvas.Children.Add(new UiNode(id)
                 {
-                    Placement = new UiPlacement(CellWidth - 2, CellHeight - 2, Left: column * CellWidth + 1, Top: row * CellHeight + 1),
+                    Placement = kit.At(column * CellWidth + 1, row * CellHeight + 1, CellWidth - 2, CellHeight - 2),
                     Style = lit ? kit.Keys.CellOn : kit.Keys.Cell,
                 });
             }
@@ -481,8 +481,9 @@ public sealed class FlowGrid(ManageWindow window)
     static UiNode Draggable(Kit kit, string id, string text, string argument, float left, float top, float width, float height, string style) =>
         new(id, UiNodeKind.Button)
         {
-            Placement = new UiPlacement(width, height, Left: left, Top: top),
+            Placement = kit.At(left, top, width, height),
             Style = style,
+            TextScale = kit.TextScale(style),
             Text = text.Length > 0 ? Kit.Fit(text, width - 6, 0.9f) : "",
             Action = kit.Keys.Action,
             Argument = argument,
