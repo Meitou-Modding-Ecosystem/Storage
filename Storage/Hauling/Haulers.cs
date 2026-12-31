@@ -232,7 +232,8 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
 
     /// <summary>
     /// What the game's Ditch resources (row 242) carries off a character's inventory, by record: ITEMs of item function 0 (goods, resources) or 15
-    /// (raw food), and food (function 3) but the first, so the hauler keeps a meal; weapons, armour, kits and backpacks stay.
+    /// (raw food), and food (function 3) but the first, so the hauler keeps a meal; weapons, armour, kits and backpacks stay, and so does whatever
+    /// it wears (<see cref="Carrying.InGrid"/>: a belt lantern is an ITEM of function 0).
     /// </summary>
     public static List<(string Record, FcsRecordType Type, int Count)> Ditchable(Meitou.Simulation.Items.Inventory inventory)
     {
@@ -240,7 +241,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
         bool fed = false;
         foreach (var item in inventory.All())
         {
-            if (item.Type != FcsRecordType.Item || item.Contents is not null) continue;
+            if (item.Type != FcsRecordType.Item || item.Contents is not null || !Carrying.InGrid(item)) continue;
 
             int units = item.Quantity;
             if (item.ItemFunction == Meitou.Simulation.Items.FeedSystem.FoodFunction)
@@ -268,7 +269,7 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
 
     /// <summary>
     /// A trip that takes the units the hauler still carries for its job (left over from an earlier trip, when a target took fewer than planned):
-    /// into the storehouse while it takes them, else into the network's node nearest the hauler that takes them, else into the nearest storage or
+    /// into the storehouse while its filters allow them and it has room, else into the network's node nearest the hauler that takes them, else into the nearest storage or
     /// machine in range that does (as the game's Ditch resources looks for a storage), else onto the ground at the storehouse, so a hauler never
     /// stays loaded; null when it carries none. With <paramref name="toGround"/> false (a flush of the hauler's own things) only the network's
     /// nodes take them and nothing goes on the ground: a record none of them takes stays carried.
@@ -295,13 +296,13 @@ public sealed class Haulers(Func<World, string, PlanInput?> plans, Action<string
     }
 
     /// <summary>
-    /// Where leftover units of a record go: the storehouse while it has room, else the network's node with room nearest the hauler, else
+    /// Where leftover units of a record go: the storehouse while its filters allow the record and it has room, else the network's node with room nearest the hauler, else
     /// any in range but a <see cref="NodeView.WiredOnly"/> one (not with <paramref name="networkOnly"/>); null for none.
     /// </summary>
     static (NodeView? Target, int Room) LeftoverTarget(PlanInput input, NodeView storehouse, Vector3 at, string record, FcsRecordType type,
         bool networkOnly = false)
     {
-        int room = storehouse.RoomFor(record, type);
+        int room = input.Filter.Allows(record, input.Catalog) ? storehouse.RoomFor(record, type) : 0;
         if (room > 0) return (storehouse, room);
 
         var nearest = input.Nodes.Values

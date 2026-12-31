@@ -4,6 +4,7 @@ using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Construction;
+using Meitou.Simulation.Items;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Production;
 using Storage.Filters;
@@ -107,6 +108,20 @@ public sealed class LeftoverTests
 
         network.SetActive("ab", true);
         Assert.Equal([new Drop("ab", 30)], Haulers.PutAway(input, Vector3.Zero, Water)!.Drops);
+    }
+
+    [Fact]
+    public void Leftovers_the_storehouse_forbids_skip_it()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("tank", true);
+        var filter = new StorehouseFilter();
+        filter.Put(FilterScope.Item, "water", StoragePriority.Forbidden, Catalog);
+        var tank = Node("tank", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+
+        Assert.Equal([new Drop("tank", 30)], Haulers.PutAway(Input(network, filter, null, Storehouse(50), tank), Vector3.Zero, Water)!.Drops);
+        Assert.Null(Haulers.PutAway(Input(network, filter, null, Storehouse(50)), Vector3.Zero, Water, toGround: false));
+        Assert.Equal([new Drop(Haulers.Ground, 30)], Haulers.PutAway(Input(network, filter, null, Storehouse(50)), Vector3.Zero, Water)!.Drops);
     }
 
     [Fact]

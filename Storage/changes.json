@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.14",
+    "lines": [
+      "Storehouse haulers no longer put away a lantern they wear on the belt, and they no longer put anything the storehouse forbids into it when they empty their pockets."
+    ]
+  },
+  {
     "version": "0.2.13",
     "lines": [
       "Storehouse haulers no longer stand still beside a big machine such as a Steel Refinery. They count as there once they reach its edge, as the game's own workers do."

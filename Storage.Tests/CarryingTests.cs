@@ -37,6 +37,17 @@ public sealed class CarryingTests
         Assert.Equal(0, Carrying.Count(carrier, "wheat"));
     }
 
+    [Fact]
+    public void A_worn_item_is_never_counted_as_carried()
+    {
+        var carrier = new Inventory();
+        carrier.Items.Add(new ItemInstance { Record = "lantern", Quantity = 1, StackLimit = 1, Section = "belt" });
+        Assert.Equal(0, Carrying.Count(carrier, "lantern"));
+
+        Assert.True(carrier.Add(new ItemInstance { Record = "lantern", Quantity = 1, StackLimit = 1 }));
+        Assert.Equal(1, Carrying.Count(carrier, "lantern"));
+    }
+
     /// <summary>
     /// A stack of wheatstraw.
     /// </summary>
