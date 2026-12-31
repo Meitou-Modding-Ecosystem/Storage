@@ -110,6 +110,20 @@ public sealed class LeftoverTests
     }
 
     [Fact]
+    public void Leftovers_the_storehouse_forbids_skip_it()
+    {
+        var network = new HaulingNetwork(House);
+        network.SetActive("tank", true);
+        var filter = new StorehouseFilter();
+        filter.Put(FilterScope.Item, "water", StoragePriority.Forbidden, Catalog);
+        var tank = Node("tank", NodeKind.Storage, ItemSet.Everything, ItemSet.Of(["water"]), 50);
+
+        Assert.Equal([new Drop("tank", 30)], Haulers.PutAway(Input(network, filter, null, Storehouse(50), tank), Vector3.Zero, Water)!.Drops);
+        Assert.Null(Haulers.PutAway(Input(network, filter, null, Storehouse(50)), Vector3.Zero, Water, toGround: false));
+        Assert.Equal([new Drop(Haulers.Ground, 30)], Haulers.PutAway(Input(network, filter, null, Storehouse(50)), Vector3.Zero, Water)!.Drops);
+    }
+
+    [Fact]
     public void Leftovers_nothing_takes_are_ditched_at_the_storehouse()
     {
         var network = new HaulingNetwork(House);
