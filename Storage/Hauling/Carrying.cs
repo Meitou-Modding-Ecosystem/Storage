@@ -17,7 +17,7 @@ public static class Carrying
         world.Systems.OfType<ProductionSystem>().FirstOrDefault()?.Items.Create(record, quantity);
 
     /// <summary>
-    /// The units of a record the inventory holds, its worn backpack's included.
+    /// The units of a record the inventory holds, its worn backpack's included (never what it wears, <see cref="InGrid"/>).
     /// </summary>
     public static int Count(Inventory inventory, string record) => Holders(inventory, record).Sum(h => h.Item.Quantity);
 
@@ -240,11 +240,17 @@ public static class Carrying
     }
 
     /// <summary>
-    /// The carried stacks of a record with the inventory holding each: the main grid's, then the worn backpack's.
+    /// Whether an item lies in a grid (the main grid or a backpack's contents) rather than being worn: a worn belt lantern is an ITEM of item
+    /// function 0 like any goods, and a hauler never puts away what it wears.
+    /// </summary>
+    public static bool InGrid(ItemInstance item) => item.Section is "main" or "backpack_content";
+
+    /// <summary>
+    /// The carried stacks of a record with the inventory holding each: the main grid's, then the worn backpack's; never a worn item.
     /// </summary>
     static IEnumerable<(Inventory Owner, ItemInstance Item)> Holders(Inventory carrier, string record)
     {
-        foreach (var item in carrier.Items.Where(i => i.Record == record && i.Contents is null)) yield return (carrier, item);
+        foreach (var item in carrier.Items.Where(i => i.Record == record && i.Contents is null && InGrid(i))) yield return (carrier, item);
         if (carrier.Backpack?.Contents is not { } bag) yield break;
 
         foreach (var item in bag.Items.Where(i => i.Record == record && i.Contents is null)) yield return (bag, item);
