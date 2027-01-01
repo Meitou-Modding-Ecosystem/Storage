@@ -308,6 +308,20 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void A_flush_leaves_a_worn_belt_lantern()
+    {
+        var bag = new Inventory();
+        Assert.True(bag.Add(new ItemInstance { Record = "lantern", Type = FcsRecordType.Item, Quantity = 1, StackLimit = 1 }));
+        var worn = new ItemInstance { Record = "lantern", Type = FcsRecordType.Item, Quantity = 1, StackLimit = 1, Section = "belt" };
+        bag.Items.Add(worn);
+
+        var flushed = Haulers.Ditchable(bag).ToDictionary(d => d.Record, d => d.Count);
+
+        Assert.Equal(1, flushed["lantern"]);
+        Assert.Contains(worn, bag.Items);
+    }
+
+    [Fact]
     public void Gathering_leaves_forbidden_items()
     {
         var network = new HaulingNetwork(House);
