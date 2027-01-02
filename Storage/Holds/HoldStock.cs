@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Production;
@@ -11,20 +12,45 @@ namespace Storage.Holds;
 public static class HoldStock
 {
     /// <summary>
-    /// Whether <paramref name="m"/> takes a hold: it makes an item (a production machine's or farm's output, a crafting bench's queue) and is not a
-    /// storage.
+    /// The engine's crafting bill type (Meitou 0.53.0), by name.
     /// </summary>
-    public static bool CanHold(Machine m) => !m.Data.IsStorage && (m.Output is not null || m.Craft is not null);
+    public const string CraftBill = "Meitou.Simulation.Production.CraftBill";
 
     /// <summary>
-    /// The items <paramref name="m"/> makes, the one it works first leading: its output's, or a bench's queued crafts' items in queue order, each
-    /// once.
+    /// Whether the running engine has crafting bills, which hold a bench's crafts themselves, so benches take no hold of the mod's.
     /// </summary>
-    public static List<string> ItemsOf(Machine m)
+    public static bool BenchesUseBills { get; } = HasBills(typeof(World).Assembly);
+
+    /// <summary>
+    /// Whether <paramref name="engine"/> has the crafting bill type.
+    /// </summary>
+    public static bool HasBills(Assembly engine) => engine.GetType(CraftBill) is not null;
+
+    /// <summary>
+    /// Whether <paramref name="m"/> takes a hold on the running engine (<see cref="CanHold(Machine, bool)"/>).
+    /// </summary>
+    public static bool CanHold(Machine m) => CanHold(m, BenchesUseBills);
+
+    /// <summary>
+    /// Whether <paramref name="m"/> takes a hold: it makes an item (a production machine's or farm's output, or a crafting bench's queue where
+    /// there are no crafting bills, <paramref name="bills"/> false) and is not a storage.
+    /// </summary>
+    public static bool CanHold(Machine m, bool bills) => !m.Data.IsStorage && (m.Output is not null || !bills && m.Craft is not null);
+
+    /// <summary>
+    /// The items <paramref name="m"/> makes on the running engine (<see cref="ItemsOf(Machine, bool)"/>).
+    /// </summary>
+    public static List<string> ItemsOf(Machine m) => ItemsOf(m, BenchesUseBills);
+
+    /// <summary>
+    /// The items <paramref name="m"/> makes, the one it works first leading: its output's, or (without crafting bills, <paramref name="bills"/>
+    /// false) a bench's queued crafts' items in queue order, each once.
+    /// </summary>
+    public static List<string> ItemsOf(Machine m, bool bills)
     {
         var items = new List<string>();
         if (m.Output is { } output) items.Add(output.Recipe.Item);
-        if (m.Craft is { } craft)
+        if (!bills && m.Craft is { } craft)
         {
             foreach (var job in craft.Queue)
                 if (!items.Contains(job.Option.Item)) items.Add(job.Option.Item);

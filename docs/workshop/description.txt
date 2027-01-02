@@ -5,7 +5,8 @@ Each wire is a standing order that your haulers keep working for as long as ther
 
 [b]Requires Meitou (MeitouClient).[/b] This is a Meitou code mod and does not run on the original Kenshi executable.
 
-[h2][b]NEW!![/b] 'Craft Until, Resume At' Functionality to Pause Production When Quotas Are Reached!![/h2]
+[h2][b]NEW!![/b] 'Pause At, Resume At' Stops Farms, Mines, Wells and Refineries When Quotas Are Reached!![/h2]
+Crafting benches use Meitou's own crafting bills for this.
 
 [h2]The Storehouse[/h2]
 [list]
