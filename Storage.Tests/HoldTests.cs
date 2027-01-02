@@ -86,6 +86,50 @@ public sealed class HoldTests
 }
 
 /// <summary>
+/// Which machines take a hold: benches only where the engine has no crafting bills (docs/storage.md "Production holds").
+/// </summary>
+public sealed class HoldMachineTests
+{
+    static readonly Meitou.Data.Gameplay.Construction.MachineData Data = new() { Id = "b", Name = "b" };
+
+    static Meitou.Simulation.Production.Machine Bench()
+    {
+        var craft = new Meitou.Simulation.Production.CraftState();
+        return new() { Site = "bench", Data = Data, Craft = craft };
+    }
+
+    static Meitou.Simulation.Production.Machine Well() =>
+        new() { Site = "well", Data = Data, Output = new(new Meitou.Data.Gameplay.Construction.RecipeOutput("water", 10)) };
+
+    [Fact]
+    public void A_bench_takes_a_hold_only_without_crafting_bills()
+    {
+        Assert.True(HoldStock.CanHold(Bench(), bills: false));
+        Assert.False(HoldStock.CanHold(Bench(), bills: true));
+    }
+
+    [Fact]
+    public void A_machine_with_an_output_takes_a_hold_with_or_without_bills()
+    {
+        Assert.True(HoldStock.CanHold(Well(), bills: false));
+        Assert.True(HoldStock.CanHold(Well(), bills: true));
+        Assert.Equal(["water"], HoldStock.ItemsOf(Well(), bills: true));
+    }
+
+    [Fact]
+    public void A_bench_counts_no_items_for_a_hold_where_bills_hold_its_crafts() =>
+        Assert.Empty(HoldStock.ItemsOf(Bench(), bills: true));
+
+    [Fact]
+    public void Bills_are_found_only_where_the_engine_has_them()
+    {
+        Assert.True(HoldStock.HasBills(typeof(Meitou.Simulation.World).Assembly));
+        Assert.False(HoldStock.HasBills(typeof(HoldMachineTests).Assembly));
+        Assert.True(HoldStock.BenchesUseBills);
+    }
+}
+
+/// <summary>
 /// The production hold's panel texts and the engine hook lookup.
 /// </summary>
 public sealed class HoldPanelTests
