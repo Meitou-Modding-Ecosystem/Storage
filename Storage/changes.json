@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.15",
+    "lines": [
+      "Crafting benches no longer show Pause at and Resume at. Use the crafting bills in Meitou's crafting screen instead, which set a stock target for each item. Farms, mines, wells, refineries and other machines keep them."
+    ]
+  },
+  {
     "version": "0.2.14",
     "lines": [
       "Storehouse haulers no longer put away a lantern they wear on the belt, and they no longer put anything the storehouse forbids into it when they empty their pockets."
